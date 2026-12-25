@@ -1,0 +1,245 @@
+@font-face {
+    font-family: 'KrabbyPatty';
+    src: url('Assets/Font/KrabbyPatty.otf') format('opentype');
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    touch-action: none;
+    font-family: 'KrabbyPatty', sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+}
+button {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+button:focus { outline: none; }
+button:focus-visible { outline: 3px solid #ffe461; outline-offset: 3px; }
+
+#stage {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 1280px;
+    height: 720px;
+    transform-origin: 0 0;
+    overflow: hidden;
+    background: #000;
+    touch-action: none;
+}
+#stage.pan { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+#stage img { -webkit-user-drag: none; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.scene > *, #world > * { position: absolute; }
+
+/* ── Selección de versión ── */
+.vs-bg { left: -32px; top: -18px; width: 1344px; height: 756px; }
+.vs { will-change: transform, opacity; }
+.vs img { display: block; }
+.corner {
+    width: 146px;
+    height: 139px;
+    font-size: 30px;
+    line-height: 34px;
+    color: #fff;
+    -webkit-text-stroke: 5px #000;
+    paint-order: stroke fill;
+}
+.corner img, .jail { display: block; width: 146px; height: 105px; object-fit: contain; }
+.jail { background: url('Assets/Images/jail.webp') -2.04px -2.04px / 522.8px 130.7px no-repeat; }
+.corner.on .jail { background-position: -344.1px -2.04px; }
+
+/* ── Freeplay ── */
+#world { inset: 0; isolation: isolate; transform-origin: 640px 360px; will-change: transform; }
+#whiteBg, #fade, #red, #flash { inset: -2000px; opacity: 0; pointer-events: none; }
+#whiteBg { background: #fff; }
+#fade { background: #000; }
+#red { background: #f00; }
+#flash { position: absolute; background: #fff; }
+#keeper { inset: 0; transform-origin: 890px 480px; }
+#keeper img { position: absolute; max-width: none; }
+#bundle {
+    left: 5px;
+    top: 10px;
+    width: 169px;
+    height: 104px;
+    transform: rotate(-10deg);
+    filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .4));
+}
+#money { right: 0; top: 56px; font-size: 52px; line-height: 1; color: #ff0; opacity: 0; }
+#eye { left: 807px; top: 100px; width: 323.96px; height: 304.64px; opacity: 0; }
+#sign, #border, #cover, #title { will-change: transform; }
+#cover img { display: block; width: 100%; height: 100%; }
+#cover:focus-visible { outline-offset: 8px; }
+#title {
+    width: 640px;
+    height: 44px;
+    font-size: 35px;
+    line-height: 44px;
+    text-align: center;
+    white-space: nowrap;
+}
+#titleText { display: inline-block; }
+#prev, #next { position: relative; padding: 0 10px; }
+#prev::after, #next::after { content: ''; position: absolute; inset: -14px -12px; }
+#prev:hover, #next:hover { opacity: .6; }
+#soon { width: 640px; text-align: center; font-size: 18px; line-height: 20px; }
+
+.boat-look #title, .boat-look #soon { color: #592004; text-shadow: 1px 1px 0 #000; }
+.boat-look #soon { text-shadow: none; }
+.boat-look #border { background: #592004; }
+.paint-look #title, .paint-look #soon { color: #000; }
+.paint-look #border { background: #000; }
+.shop-look #title, .shop-look #soon { color: #000; }
+.shop-look #border { background: #000; }
+/* Los ojos se ven por la ventana de la tienda y dentro del cuadro de V2: van detrás del fondo */
+.shop-look #eye, .paint-look #eye { z-index: -1; }
+.paint-look #whiteBg { z-index: -2; }
+.shop-look #cover, .shop-look #title { will-change: auto; }
+.shop-look.red #title, .shop-look.red #soon { color: #fff; }
+.shop-look.red #red { opacity: 1; }
+.shop-look.red #border { visibility: hidden; }
+
+#splat { left: 71px; top: 82px; width: 408.96px; height: 488.16px; opacity: 0; pointer-events: none; }
+#phanes { left: 840px; top: 200px; width: 440px; height: 800px; pointer-events: none; }
+#rewatch {
+    left: 860px;
+    top: 550px;
+    width: 109.5px;
+    height: 73px;
+    background: url('Assets/Images/chat.webp') 0 0 / 111px 146.5px no-repeat;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s, transform .12s, visibility 0s .25s;
+    animation: chat .5s steps(1) infinite;
+}
+.shop-look #rewatch { left: 1159.5px; top: 640px; }
+#rewatch.on { opacity: 1; visibility: visible; transition: opacity .25s, transform .12s; }
+#rewatch:hover { transform: scale(1.12); }
+@keyframes chat { 50% { background-position: 0 -73px; } }
+
+#dialogue {
+    left: 204px;
+    top: 0;
+    width: 892px;
+    height: 212px;
+    background: url('Assets/Images/textbox.webp') 0 0 / 100% 100% no-repeat;
+}
+/* En V2 la caja se aparta a la izquierda para no tapar a Phanes */
+.paint-look ~ #dialogue { left: 64px; }
+#dialogueText {
+    position: absolute;
+    left: 50px;
+    top: 45px;
+    width: 792px;
+    color: #c000b6;
+    font-size: 32px;
+    line-height: 1.15;
+    white-space: pre-wrap;
+    text-shadow: 2px 2px 0 #000;
+}
+
+/* ── Mixes ── */
+#mixes { background: rgba(0, 0, 0, .7); }
+#mixSign { left: 68.4px; width: 1143.2px; height: 872.9px; }
+#mixTitle {
+    left: 0;
+    width: 1280px;
+    text-align: center;
+    font-size: 60px;
+    line-height: 72px;
+    color: #fff;
+    -webkit-text-stroke: 6px #000;
+    paint-order: stroke fill;
+}
+#mixCovers button { position: absolute; width: 250px; height: 250px; }
+#mixCovers img { display: block; width: 100%; height: 100%; }
+
+/* ── Créditos ── */
+#credits { background: #000; }
+.tc-bg, #card { left: 0; top: 0; width: 1280px; height: 720px; }
+#card { object-fit: cover; }
+.tc-water {
+    left: -92px;
+    top: -104px;
+    width: 1464px;
+    height: 824px;
+    max-width: none;
+    opacity: .3;
+    animation: water 7s ease-in-out infinite alternate;
+}
+@keyframes water {
+    from { transform: translate(-22px, 12px) skewX(-1.5deg) scale(1.02); }
+    to { transform: translate(24px, -14px) skewX(1.5deg) scale(1.06); }
+}
+#creditLabel, #creditNames {
+    color: #4646fa;
+    text-align: center;
+    white-space: pre;
+    line-height: 1.1;
+    opacity: 0;
+}
+#creditLabel { font-size: 45px; }
+#creditNames { font-size: 80px; }
+#creditFade { inset: 0; background: #000; }
+#bubbles { left: -6px; top: -4px; width: 1292px; height: 728px; object-fit: cover; }
+
+#soonScreen { background: #000; color: #fff; text-align: center; }
+#soonScreen > * { left: 0; width: 1280px; }
+#soonName { top: 225px; font-size: 40px; color: #ffe461; }
+#soonScreen .soon-big { top: 290px; font-size: 90px; line-height: 1; }
+#soonScreen button { left: 540px; top: 430px; width: 200px; padding: 10px; font-size: 34px; }
+#soonScreen button:hover { color: #ffe461; }
+
+/* ── Móvil en vertical: el dibujo sigue más allá de los 720 px de alto ── */
+.tall, .tall #select, .tall #freeplay, .tall #mixes { overflow: visible !important; }
+.tall .vs-bg { scale: 3.2; }
+.tall .corner { top: 790px !important; scale: 2; }
+.tall .corner[data-v="secret"] { left: 247px !important; }
+.tall .corner[data-v="dlc"] { left: 877px !important; }
+/* V2 es muy estrecha: se amplía la zona que se puede tocar */
+.vs[data-v="v2"]::after { content: ''; position: absolute; inset: 0 -30px; }
+/* La pared de V2 crece alrededor del cuadro para llenar la pantalla */
+.tall .paint-look #bg { scale: 1.3; transform-origin: 1026px 340px; }
+.tall .paint-look #eye { scale: 1.3; }
+/* Nada de la tienda (el palo de Juan José) sobresale por debajo de la fachada */
+.tall .shop-look { clip-path: inset(-108px -400px -84px); }
+.tall #mixes { background: none; }
+.tall #mixes::before { content: ''; position: absolute; inset: -2000px; background: rgba(0, 0, 0, .7); }
+.tall #dialogue { left: 730px; top: 60px; width: 540px; height: 250px; }
+.tall #dialogueText { left: 38px; top: 38px; width: 466px; font-size: 29px; }
+.tall #prev::after, .tall #next::after { inset: -22px -26px; }
+.tall #creditLabel { font-size: 60px; }
+.tall #creditNames { font-size: 96px; }
+
+/* ── Común ── */
+#back {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    transform-origin: 100% 0;
+    padding: 8px 14px;
+    font-size: 26px;
+    color: #fff;
+    -webkit-text-stroke: 4px #000;
+    paint-order: stroke fill;
+}
+#back:hover { color: #ffe461; }
+#wipe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4000px;
+    height: 4000px;
+    background: #000;
+    visibility: hidden;
+}

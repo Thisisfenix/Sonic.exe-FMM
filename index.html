@@ -6,6 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Menú - Sonic.exe</title>
     <link rel="icon" type="image/png" href="images/logo_sonic_puto_exe.png">
+    <meta name="description" content="Mods de Sonic.exe para Funky Maker Mobile.">
+    <!-- Embed: vista previa al compartir el enlace en Discord, WhatsApp, X... (pide enlaces completos) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Sonic.exe FMM">
+    <meta property="og:description" content="Mods de Sonic.exe para Funky Maker Mobile.">
+    <meta property="og:url" content="https://thisisfenix.github.io/Sonic.exe-FMM/">
+    <meta property="og:locale" content="es_MX">
+    <meta property="og:image" content="https://thisisfenix.github.io/Sonic.exe-FMM/images/embed.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Logo de Sonic.exe">
+    <meta name="twitter:card" content="summary_large_image">
+    <!-- Color de la barra del embed en Discord -->
+    <meta name="theme-color" content="#e3170d">
     <!-- Preconnect: abre conexiones con los CDNs antes para cargar fuentes/iconos más rápido -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1261,78 +1276,6 @@
         .special-effect-active {
             pointer-events: none;
         }
-
-        /* Copos de nieve navideños */
-        .snowflake {
-            position: fixed;
-            top: -10px;
-            color: white;
-            user-select: none;
-            pointer-events: none;
-            z-index: 1;
-            font-size: 1em;
-            animation: snowfall linear infinite;
-            will-change: transform, opacity;
-        }
-
-        @keyframes snowfall {
-            0% {
-                transform: translateY(-10px);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(calc(100vh + 100px));
-                opacity: 0;
-            }
-        }
-
-        /* Luces navideñas */
-        .christmas-lights {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 20px;
-            z-index: 2;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-        }
-
-        .light {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            animation: twinkle 2s infinite alternate;
-            will-change: opacity;
-        }
-
-        .light.red { background: #ff0000; box-shadow: 0 0 10px #ff0000; }
-        .light.green { background: #00ff00; box-shadow: 0 0 10px #00ff00; }
-        .light.blue { background: #0000ff; box-shadow: 0 0 10px #0000ff; }
-        .light.yellow { background: #ffff00; box-shadow: 0 0 10px #ffff00; }
-
-        @keyframes twinkle {
-            0% { opacity: 0.3; }
-            100% { opacity: 1; }
-        }
-
-        /* Optimizaciones móviles para efectos navideños */
-        @media (max-width: 600px) {
-            .snowflake {
-                font-size: 0.8em;
-            }
-            
-            .christmas-lights {
-                height: 15px;
-            }
-            
-            .light {
-                width: 8px;
-                height: 8px;
-                box-shadow: 0 0 5px currentColor;
-            }
-        }
     </style>
     <!-- Intro (se ejecuta antes que todo) -->
     <script src="Assets/js/intro.js"></script>
@@ -1464,6 +1407,7 @@
 
     <!-- Scripts -->
     <script src="Assets/js/achievements.js"></script>
+    <script src="Assets/js/christmas-lite.js"></script>
     <script src="Assets/js/christmas.js"></script>
     <script>
         // Variable global para controlar el estado de navegación
@@ -1568,17 +1512,15 @@
                 window.autoNewsTimer = null;
             }
 
-            // Pausar carrusel y nieve cuando la pestaña no está visible (ahorra CPU/batería)
+            // Pausar carrusel cuando la pestaña no está visible (ahorra CPU/batería)
             let newsWasRunning = false;
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) {
                     newsWasRunning = !!window.autoNewsTimer;
                     stopAutoNews();
-                    if (window.christmasEffects) window.christmasEffects.pause();
                 } else {
                     if (newsWasRunning && !window.isNavigating) startAutoNews();
                     newsWasRunning = false;
-                    if (window.christmasEffects) window.christmasEffects.resume();
                 }
             });
 

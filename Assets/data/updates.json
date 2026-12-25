@@ -1,6 +1,68 @@
 {
-  "currentVersion": "v2.0.3",
+  "currentVersion": "v2.1.0",
   "updates": [
+    {
+      "version": "v2.1.0",
+      "title": "BIKINI HORRORS, FREEPLAYS RENOVADOS Y NAVIDAD",
+      "date": "2026-12-24",
+      "sections": [
+        {
+          "title": "🧽 NUEVO FREEPLAY: BIKINI HORRORS",
+          "items": [
+            "🎨 **Recreado del mod original:** Sus menús, músicas, animaciones, diálogos y créditos de cada canción.",
+            "📂 **5 secciones:** **V1**, **V2**, **V3**, el **DLC** (la tienda de Juan José) y las **Secretas**.",
+            "🎵 **21 canciones ya jugables** de 62. El resto llegará más adelante:",
+            "  • **V1:** Guater Game, F is for Fevil, Infinete, Sunderwater, Catch and Fish y BubbleTwister",
+            "  • **V2:** Fertility, Try and Trong, Unheard, Go to Eat, Pneumonoultra... y For You Someday",
+            "  • **V3:** Vash a Morir, Rent Due, Powerscaling, Flintstone y Mega Mortal Madness",
+            "  • **DLC:** Sorry Missclick, Miles de Likes, TPM y La Odisea de Cobalea"
+          ]
+        },
+        {
+          "title": "🎮 FREEPLAY COMPLETAMENTE RENOVADO",
+          "items": [
+            "🖼️ **Nuevo diseño:** Cada mod tiene su propia tarjeta de título, con su arte a pantalla grande y su color.",
+            "👀 **Todos los mods a la vista:** Elige con clic, teclado, rueda del ratón o deslizando el dedo.",
+            "🔎 **Extras Songs:** Lista nueva con buscador para encontrar canciones por nombre o rival.",
+            "📱 **Mejor en móviles:** Adaptado a vertical y horizontal."
+          ]
+        },
+        {
+          "title": "🖥️ SONIC LEGACY Y VS SONIC REHECHOS",
+          "items": [
+            "📺 **Sonic Legacy:** Recreado como en el mod: el escritorio, el monitor que se enciende y el menú de canciones dentro de la pantalla.",
+            "🦔 **Vs Sonic:** Nueva pantalla **Data Select** igual a la del mod, con las versiones normal, Legacy y Remixed.",
+            "🔒 **Muy pronto:** Trinity Legacy y las versiones Remixed. **2torial** no está disponible por ahora.",
+            "📱 **Controles:** Los dos se juegan con ratón, teclado o tocando la pantalla."
+          ]
+        },
+        {
+          "title": "🎵 5 CANCIONES NUEVAS EN EXTRAS",
+          "items": [
+            "  • You Can't Run 2011x Edition (2011X)",
+            "  • Song342 (Javier)",
+            "  • Timorous (Tails Halloween)",
+            "  • No Breath (Asphixya)",
+            "  • Endless Forest [USA] (Majin)"
+          ]
+        },
+        {
+          "title": "🎄 NAVIDAD RENOVADA",
+          "items": [
+            "💡 **Guirnalda:** Bombillas que se balancean al pasar el ratón... y que a veces se portan raro.",
+            "❄️ **Nieve:** Se acumula sobre los botones y se cae al tocarlos.",
+            "🎅 **Menú:** Gorro navideño en el logo y una noticia que cambia según el día."
+          ]
+        },
+        {
+          "title": "🔧 ARREGLOS",
+          "items": [
+            "↩️ **Vuelves donde estabas:** Al salir de un mod, el freeplay recuerda cuál tenías elegido.",
+            "📰 **Noticias:** El enlace de Trinity Encore vuelve a llevar a Vs Sonic."
+          ]
+        }
+      ]
+    },
     {
       "version": "v2.0.3",
       "title": "PARCHE 2.0.3 - MÁS CANCIONES ESPERADAS",

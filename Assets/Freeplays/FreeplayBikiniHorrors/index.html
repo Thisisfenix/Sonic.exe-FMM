@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bikini Horrors - Freeplay</title>
+    <link rel="icon" type="image/png" href="../../../images/logo_sonic_puto_exe.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Lienzo de 1280x720, la misma resolución que el mod: las coordenadas son las del juego -->
+    <div id="stage">
+        <!-- Selección de versión (VSelectionState) -->
+        <section id="select" class="scene" aria-label="Elige una versión">
+            <img class="vs-bg" src="Assets/Images/vs_bg.webp" alt="">
+            <button class="vs corner" data-v="secret"><i class="jail"></i>SECRETAS</button>
+            <button class="vs" data-v="v1" aria-label="Versión 1"><img src="Assets/Images/vs_v1.webp" alt=""></button>
+            <button class="vs" data-v="v2" aria-label="Versión 2"><img src="Assets/Images/vs_v2.webp" alt=""></button>
+            <button class="vs" data-v="v3" aria-label="Versión 3"><img src="Assets/Images/vs_v3.webp" alt=""></button>
+            <button class="vs corner" data-v="dlc"><img src="Assets/Images/bundle.webp" alt="">DLC</button>
+        </section>
+
+        <!-- Freeplay (FreeplayV1 / FreeplayV2 / FreeplayV3 / ShopState) -->
+        <section id="freeplay" class="scene" hidden>
+            <div id="world">
+                <div id="whiteBg"></div>
+                <img id="bg" alt="">
+                <div id="keeper" hidden><img id="keeperImg" alt=""></div>
+                <img id="boat" alt="">
+                <img id="eye" alt="">
+                <div id="red"></div>
+                <img id="bundle" src="Assets/Images/bundle.webp" alt="">
+                <img id="sign" alt="">
+                <div id="border"></div>
+                <button id="cover" aria-label="Jugar"><img id="coverImg" alt=""></button>
+                <div id="title" aria-live="polite">
+                    <button id="prev" aria-label="Canción anterior">&lt;</button>
+                    <span id="titleText"></span>
+                    <button id="next" aria-label="Canción siguiente">&gt;</button>
+                </div>
+                <div id="soon">MUY PRONTO</div>
+                <canvas id="splat" width="568" height="678"></canvas>
+                <canvas id="phanes" width="880" height="1600"></canvas>
+                <button id="rewatch" aria-label="Repetir diálogo"></button>
+                <div id="fade"></div>
+            </div>
+            <div id="money">9934019099134$</div>
+            <div id="dialogue" hidden><p id="dialogueText"></p></div>
+        </section>
+
+        <!-- Selector de mix (ChooseSongMix) -->
+        <section id="mixes" class="scene" hidden aria-label="Elige un mix">
+            <img id="mixSign" src="Assets/Images/mix_sign.webp" alt="">
+            <div id="mixTitle">SELECT VERSION</div>
+            <div id="mixCovers"></div>
+        </section>
+
+        <!-- Créditos de la canción (StartCredits) -->
+        <section id="credits" class="scene" hidden>
+            <img class="tc-bg" src="Assets/Images/tc_bg.webp" alt="">
+            <img class="tc-water" src="Assets/Images/tc_guater.webp" alt="">
+            <div id="creditLabel"></div>
+            <div id="creditNames"></div>
+            <img id="card" alt="">
+            <div id="creditFade"></div>
+            <video id="bubbles" src="Assets/Video/bubbles.webm" muted playsinline preload="auto"></video>
+        </section>
+
+        <section id="soonScreen" class="scene" hidden>
+            <p id="soonName"></p>
+            <p class="soon-big">MUY PRONTO</p>
+            <button id="soonBack">VOLVER</button>
+        </section>
+
+        <div id="flash"></div>
+        <button id="back">VOLVER</button>
+        <div id="wipe"></div>
+    </div>
+
+    <script src="../../../Assets/js/christmas-lite.js"></script>
+    <script src="songs.js"></script>
+    <script src="phanes.js"></script>
+    <script src="juanjose.js"></script>
+    <script src="freeplay.js"></script>
+</body>
+</html>

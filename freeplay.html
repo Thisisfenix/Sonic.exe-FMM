@@ -1,2018 +1,917 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Freeplay - Sonic.exe</title>
     <link rel="icon" type="image/png" href="images/logo_sonic_puto_exe.png">
-    <!-- Bootstrap CSS -->
-    <link href="Assets/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
+        /* Cada mod es una «tarjeta de título» de Sonic: panel negro en zigzag, su color y su arte */
         :root {
-            --main-red: #ff0000;
-            --main-bg: #000;
-            --glow-effect: 0 0 10px var(--main-red);
+            color-scheme: dark;
+            --color: #e3170d;
+            --rail: 112px;
+            --panel: 46vw;
+            --tooth: 30px;
+            --side: max(48px, env(safe-area-inset-left));
+            --zig: polygon(0 0, calc(100% - var(--tooth)) 0, 100% 5.56%, calc(100% - var(--tooth)) 11.11%, 100% 16.67%, calc(100% - var(--tooth)) 22.22%, 100% 27.78%, calc(100% - var(--tooth)) 33.33%, 100% 38.89%, calc(100% - var(--tooth)) 44.44%, 100% 50.00%, calc(100% - var(--tooth)) 55.56%, 100% 61.11%, calc(100% - var(--tooth)) 66.67%, 100% 72.22%, calc(100% - var(--tooth)) 77.78%, 100% 83.33%, calc(100% - var(--tooth)) 88.89%, 100% 94.44%, calc(100% - var(--tooth)) 100.00%, 0 100%);
         }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        [hidden] { display: none !important; }
+
+        html, body { height: 100%; }
 
         body {
-            color: #fff;
-            font-family: 'Press Start 2P', cursive;
-            text-shadow: var(--glow-effect);
-            background: url('Assets/BG/backgroundlool.png') no-repeat center center fixed;
-            background-size: cover;
-            margin: 0;
-            padding: 0;
-            min-height: 100vh;
-            overflow: hidden;
-        }
-
-        .container-fluid {
-            padding: 2rem 1rem;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .title {
-            color: var(--main-red);
-            text-shadow: 0 0 15px var(--main-red);
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-            text-align: center;
-        }
-
-        .back-button-container {
-            text-align: center;
-            margin-bottom: 1rem;
-        }
-
-        .btn {
-            background: var(--main-bg);
-            color: var(--main-red);
-            border: 3px solid var(--main-red);
-            font-family: 'Press Start 2P', cursive;
-            text-transform: uppercase;
-            padding: 10px 25px;
-            transition: all 0.3s;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .btn:hover {
-            background: var(--main-red);
-            color: var(--main-bg);
-            text-decoration: none;
-        }
-
-        .carousel-container {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            perspective: 2000px;
-            overflow: hidden;
-        }
-
-        /* Firefox Android: simplificar 3D transforms */
-        @supports (-moz-appearance:none) {
-            @media (max-width: 768px) {
-                .carousel-container {
-                    perspective: none;
-                }
-                
-                .carousel-track {
-                    transform-style: flat;
-                }
-                
-                .carousel-item {
-                    transform-style: flat;
-                }
-                
-                .mod-logo-3d {
-                    transform-style: flat;
-                }
-            }
-        }
-
-        .carousel-track {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            width: 100%;
-            height: 700px;
-            transform-style: preserve-3d;
-        }
-
-        .mods-grid {
-            display: none;
-        }
-
-        /* NUEVO: Item del carousel contiene logo y textos separados */
-        .carousel-item {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-            cursor: pointer;
-            transform-style: preserve-3d;
-            transform-origin: center center;
-        }
-
-        /* Logo giratorio en 3D */
-        .mod-logo-3d {
-            width: 300px;
-            height: 300px;
-            position: relative;
-            transform-style: preserve-3d;
-            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .mod-logo-3d img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            filter: drop-shadow(0 0 20px rgba(255, 0, 0, 0.6));
-            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Nombre del mod flotante */
-        .mod-title-float {
-            position: absolute;
-            top: -60px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: var(--main-red);
-            font-size: 1.5rem;
-            text-shadow: 0 0 20px var(--main-red), 0 0 40px var(--main-red);
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            opacity: 0;
-            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            white-space: nowrap;
-            pointer-events: none;
-        }
-
-        /* Contador flotante */
-        .mod-count-float {
-            position: absolute;
-            bottom: -80px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            opacity: 0;
-            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            pointer-events: none;
-        }
-
-        .count-number {
-            font-size: 3rem;
-            color: #fff;
-            text-shadow: 0 0 30px var(--main-red), 0 0 60px var(--main-red);
-            font-weight: bold;
-            line-height: 1;
-        }
-
-        .count-label {
-            font-size: 0.7rem;
-            color: #ccc;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-top: 10px;
-        }
-
-        /* Badge de status */
-        .status-badge {
-            position: absolute;
-            top: -20px;
-            right: 10px;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 0.7rem;
-            font-weight: bold;
-            z-index: 3;
-            text-transform: uppercase;
-            opacity: 0;
-            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            transform: rotate(15deg);
-        }
-
-        .status-badge.new {
-            background: #00ff00;
-            color: #000;
-            box-shadow: 0 0 20px #00ff00, 0 0 40px rgba(0, 255, 0, 0.5);
-        }
-
-        .status-badge.updated {
-            background: #ffaa00;
-            color: #000;
-            box-shadow: 0 0 20px #ffaa00, 0 0 40px rgba(255, 170, 0, 0.5);
-        }
-
-        .status-badge.popular {
-            background: #ff00ff;
-            color: #000;
-            box-shadow: 0 0 20px #ff00ff, 0 0 40px rgba(255, 0, 255, 0.5);
-        }
-
-        /* POSICIONES DEL CAROUSEL */
-        .carousel-item.center {
-            z-index: 10;
-            transform: translate(-50%, -50%) translateX(0) translateZ(0) scale(1);
-        }
-
-        .carousel-item.center .mod-logo-3d {
-            animation: rotateY360 20s linear infinite;
-        }
-
-        @keyframes rotateY360 {
-            from { transform: rotateY(0deg); }
-            to { transform: rotateY(360deg); }
-        }
-
-        .carousel-item.center .mod-logo-3d img {
-            filter: drop-shadow(0 0 40px rgba(255, 0, 0, 0.9)) drop-shadow(0 0 80px rgba(255, 0, 0, 0.6));
-        }
-
-        .carousel-item.center .mod-title-float {
-            opacity: 1;
-            top: -90px;
-        }
-
-        .carousel-item.center .mod-count-float {
-            opacity: 1;
-            bottom: -100px;
-        }
-
-        .carousel-item.center .status-badge {
-            opacity: 1;
-        }
-
-        /* Laterales izquierdos */
-        .carousel-item.left-1 {
-            z-index: 9;
-            transform: translate(-50%, -50%) translateX(-500px) translateZ(-300px) scale(0.6) rotateY(45deg);
-        }
-
-        .carousel-item.left-1 .mod-logo-3d img {
-            opacity: 0.5;
-            filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.3));
-        }
-
-        .carousel-item.left-2 {
-            z-index: 8;
-            transform: translate(-50%, -50%) translateX(-900px) translateZ(-600px) scale(0.4) rotateY(60deg);
-        }
-
-        .carousel-item.left-2 .mod-logo-3d img {
-            opacity: 0.3;
-            filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.2));
-        }
-
-        /* Laterales derechos */
-        .carousel-item.right-1 {
-            z-index: 9;
-            transform: translate(-50%, -50%) translateX(500px) translateZ(-300px) scale(0.6) rotateY(-45deg);
-        }
-
-        .carousel-item.right-1 .mod-logo-3d img {
-            opacity: 0.5;
-            filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.3));
-        }
-
-        .carousel-item.right-2 {
-            z-index: 8;
-            transform: translate(-50%, -50%) translateX(900px) translateZ(-600px) scale(0.4) rotateY(-60deg);
-        }
-
-        .carousel-item.right-2 .mod-logo-3d img {
-            opacity: 0.3;
-            filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.2));
-        }
-
-        /* Ocultos */
-        .carousel-item.hidden {
-            opacity: 0;
-            pointer-events: none;
-            transform: translate(-50%, -50%) translateX(1500px) translateZ(-1000px) scale(0.2);
-        }
-
-        /* DEPRECATED: old card styles para compatibilidad */
-        .mod-card {
-            display: none;
-        }
-
-        .mod-card-image {
-            display: none;
-        }
-
-        .mod-card-content {
-            display: none;
-        }
-
-        .mod-info {
-            display: none;
-        }
-
-        .mod-card-title {
-            display: none;
-        }
-
-        .mod-card-info {
-            display: none;
-        }
-
-        .mod-stats {
-            display: none;
-        }
-        
-        .mod-stats-number {
-            display: none;
-        }
-        
-        .mod-stats-label {
-            display: none;
-        }
-
-        .carousel-nav {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 80px;
-            height: 80px;
-            background: rgba(255, 0, 0, 0.8);
-            border: 3px solid #fff;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 100;
-            transition: all 0.3s;
-            font-size: 2rem;
-            color: #fff;
-            text-shadow: 0 0 10px #000;
-        }
-
-        .carousel-nav:hover {
-            background: rgba(255, 50, 50, 1);
-            transform: translateY(-50%) scale(1.1);
-            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
-        }
-
-        .carousel-nav:active {
-            transform: translateY(-50%) scale(0.95);
-        }
-
-        .carousel-nav.prev {
-            left: 50px;
-        }
-
-        .carousel-nav.next {
-            right: 50px;
-        }
-
-        .carousel-indicator {
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 15px;
-            z-index: 100;
-        }
-
-        .indicator-dot {
-            width: 12px;
-            height: 12px;
-            background: rgba(255, 255, 255, 0.3);
-            border: 2px solid var(--main-red);
-            border-radius: 50%;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .indicator-dot.active {
-            background: var(--main-red);
-            box-shadow: 0 0 15px var(--main-red);
-            transform: scale(1.3);
-        }
-
-        .indicator-dot:hover {
-            background: rgba(255, 0, 0, 0.6);
-        }
-
-        .split-view {
-            display: flex;
-            gap: 20px;
-            align-items: flex-start;
-            opacity: 0;
-            transform: translateX(100%);
-            animation: slideInFromRight 0.5s ease forwards;
-        }
-
-        @keyframes slideInFromRight {
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        .split-view.closing {
-            animation: slideOutToRight 0.4s ease forwards;
-        }
-
-        @keyframes slideOutToRight {
-            to {
-                opacity: 0;
-                transform: translateX(100%);
-            }
-        }
-
-        .levels-section {
-            flex: 1;
-            background: rgba(0, 0, 0, 0.9);
-            border: 4px solid var(--main-red);
-            padding: 20px;
-            border-radius: 10px;
-            overflow-y: auto;
-            max-height: calc(100vh - 100px);
-        }
-
-        .selected-mod-card {
-            min-height: 300px;
-            width: 250px;
-            display: flex;
-            flex-direction: column;
-            text-align: center;
-            flex-shrink: 0;
-            background: rgba(255, 0, 0, 0.1);
-            border: 3px solid #fff;
-            border-radius: 10px;
-            padding: 20px;
-            position: relative;
-            z-index: 10;
-        }
-
-        .mod-info-panel {
-            width: 100%;
-            height: 150px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
             background: #000;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            border: 3px solid var(--main-red);
-        }
-
-        .mod-icon {
-            font-size: 4rem;
             color: #fff;
-            margin-bottom: 10px;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .mod-name-display {
-            font-size: 0.8rem;
-            color: var(--main-red);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: bold;
-        }
+        a { color: inherit; text-decoration: none; }
+        button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; }
+        button { cursor: pointer; }
+        :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-        .selected-mod-card .mod-card-content {
-            padding: 0;
-            flex-direction: column;
-            gap: 8px;
-        }
+        #hub { position: fixed; inset: 0; overflow: hidden; }
 
-        .selected-mod-card .mod-card-title {
-            font-size: 0.9rem;
-            margin-bottom: 8px;
-        }
-
-        .selected-mod-card .mod-card-info {
-            font-size: 0.6rem;
-        }
-
-        .close-levels-btn {
-            background: var(--main-red);
-            color: #000;
-            border: none;
-            padding: 10px 20px;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.8rem;
+        /* ── Arte del mod ── */
+        #arts {
+            position: absolute;
+            inset: 0 0 var(--rail) calc(var(--panel) - var(--tooth) - 20px);
+            overflow: hidden;
+            isolation: isolate;
             cursor: pointer;
-            margin-bottom: 15px;
         }
-
-        .level-row {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .level-item {
-            flex: 1;
-            background: rgba(255, 0, 0, 0.1);
-            border: 2px solid var(--main-red);
-            border-radius: 10px;
-            padding: 15px;
-        }
-
-        .level-name {
-            color: #fff;
-            font-size: 0.8rem;
-            margin-bottom: 10px;
-        }
-
-        .layout-options {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .layout-btn {
-            background: var(--main-bg);
-            color: var(--main-red);
-            border: 1px solid var(--main-red);
-            border-radius: 5px;
-            padding: 8px 12px;
-            font-size: 0.6rem;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-family: 'Press Start 2P', cursive;
-        }
-
-        .layout-btn:hover {
-            background: var(--main-red);
-            color: var(--main-bg);
-        }
-
-        /* Loading Spinner */
-        .loading-spinner {
-            position: fixed;
-            top: 0;
-            left: 0;
+        #arts img {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.9);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            transition: opacity 0.5s ease;
+            object-fit: cover;
+            visibility: hidden;
         }
+        #arts img.under { visibility: visible; }
+        #arts img.on { visibility: visible; z-index: 1; }
 
-        .spinner {
-            width: 50px;
-            height: 50px;
-            border: 3px solid rgba(255, 0, 0, 0.3);
-            border-top: 3px solid var(--main-red);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* Animations */
-        .mod-card {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-
-        .mod-card.animate-in {
-            opacity: 1;
-            transform: translateY(0);
-            transition: all 0.6s ease;
-        }
-
-        .mods-grid.hiding {
-            opacity: 0;
-            transform: scale(0.95);
-            transition: all 0.4s ease;
-        }
-
-        .card-clicked {
-            transform: scale(0.98) !important;
-            transition: transform 0.2s ease !important;
-        }
-
-        .btn-clicked {
-            transform: scale(0.95) !important;
-            transition: transform 0.2s ease !important;
-        }
-
-        .fade-out {
-            opacity: 0;
-            transform: scale(0.8);
-            transition: all 0.3s ease;
-        }
-
-        .ripple-effect {
+        /* ── Tarjeta ── */
+        #accent, #panel {
             position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(0);
-            animation: ripple 0.6s linear;
-            pointer-events: none;
+            left: 0;
+            top: 0;
+            bottom: var(--rail);
+            width: var(--panel);
+            clip-path: var(--zig);
         }
-
-        @keyframes ripple {
-            to {
-                transform: scale(4);
-                opacity: 0;
-            }
+        #accent { width: calc(var(--panel) + 20px); background: var(--color); }
+        #panel {
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: clamp(12px, 2.8vh, 26px);
+            padding: 84px calc(var(--tooth) + 24px) 20px var(--side);
         }
-
-        /* Level styling improvements */
-        .level-header {
+        #top {
+            position: absolute;
+            z-index: 2;
+            left: var(--side);
+            top: 34px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgba(255, 0, 0, 0.3);
+            gap: 24px;
         }
+        #top h1 { font-size: 14px; font-weight: 400; color: #8d8d8d; }
+        #back { font-size: 12px; padding: 12px; margin-left: -12px; }
+        #back:hover { background: #fff; color: #000; }
 
-        .level-number {
-            background: var(--main-red);
+        #logo {
+            max-width: 100%;
+            height: clamp(80px, 30vh, 340px);
+            /* Si falta alto, encoge el logo y no los textos */
+            flex: 0 1 auto;
+            min-height: 0;
+            object-fit: contain;
+            object-position: left center;
+            cursor: pointer;
+        }
+        #name {
+            font-size: clamp(18px, min(2.3vw, 4.6vh), 48px);
+            font-weight: 400;
+            line-height: 1.35;
+            text-transform: uppercase;
+            text-wrap: balance;
+        }
+        #info { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; font-size: clamp(13px, 1vw, 20px); min-height: 26px; }
+        #status { background: var(--color); color: #000; padding: .65em .8em .55em; font-size: .85em; }
+        #play {
+            background: var(--color);
             color: #000;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.6rem;
-            font-weight: bold;
-            min-width: 25px;
-            text-align: center;
+            font-size: clamp(15px, 1.5vw, 28px);
+            padding: .95em 1.5em .85em;
+        }
+        #play:hover, #play.go { background: #fff; }
+        #play[aria-disabled] { background: #333; color: #aaa; cursor: default; }
+
+        /* ── Los mods ── */
+        #rail {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: var(--rail);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+            padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            background: #000;
+        }
+        #rail button {
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+            padding: 10px;
+            background: #141414;
+            border-bottom: 5px solid transparent;
+        }
+        #rail img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: .55; }
+        #rail button:hover img, #rail [aria-current] img { opacity: 1; }
+        #rail [aria-current] { background: #000; border-color: var(--color); box-shadow: inset 0 0 0 3px var(--color); }
+        #rail .new { position: absolute; left: 0; top: 0; padding: 5px 6px 4px; background: #fff; color: #000; font-size: 9px; }
+
+        /* ── Lista de canciones ── */
+        #list { position: fixed; inset: 0; z-index: 5; background: #000; overflow-y: auto; overscroll-behavior: contain; }
+        #listTop {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px 28px;
+            padding: 30px var(--side) 16px;
+            background: #000;
+            border-bottom: 5px solid var(--color);
+        }
+        #listTop button { font-size: 12px; padding: 12px; margin-left: -12px; }
+        #listTop button:hover { background: #fff; color: #000; }
+        #listTop h2 { font-size: 20px; font-weight: 400; text-transform: uppercase; flex: 1; }
+        /* 16 px: por debajo, iOS hace zoom al escribir */
+        #search { width: 340px; max-width: 100%; padding: 12px; font-size: 16px; border: 3px solid #555; }
+        #search::placeholder { color: #8d8d8d; }
+        #search:focus { outline: none; border-color: var(--color); }
+        #songs {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+            gap: 6px;
+            padding: 20px var(--side) max(28px, env(safe-area-inset-bottom));
+        }
+        #songs a {
+            display: grid;
+            grid-template-columns: 40px 1fr auto;
+            align-items: center;
+            gap: 4px 10px;
+            height: 100%;
+            padding: 16px 18px;
+            background: #141414;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        #songs i { font-style: normal; color: var(--color); }
+        #songs small { grid-column: 2; font-size: 11px; color: #a3a3a3; }
+        #songs b { font-weight: 400; font-size: 11px; grid-column: 3; grid-row: 1 / 3; color: var(--color); }
+        #songs a[href]:hover, #songs a[href]:focus-visible { background: var(--color); color: #000; }
+        #songs a[href]:hover :is(i, small, b), #songs a[href]:focus-visible :is(i, small, b) { color: #000; }
+        #songs a:not([href]) { color: #8d8d8d; }
+        #none { padding: 0 var(--side); font-size: 13px; line-height: 1.8; }
+
+        #out { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s .25s; }
+        .leaving #out { opacity: 1; pointer-events: auto; }
+
+        /* ── Ventanas bajas: móvil en horizontal ── */
+        @media (max-height: 480px) {
+            :root { --rail: 68px; --tooth: 20px; --side: max(24px, env(safe-area-inset-left)); }
+            #top { top: 20px; }
+            #panel { padding-top: 60px; padding-bottom: 10px; gap: 8px; }
+            #logo { height: 24vh; }
+            #name { font-size: 15px; }
+            #info { font-size: 11px; min-height: 0; }
+            #status { padding: 5px 6px 4px; font-size: 10px; }
+            #play { font-size: 13px; }
+            #rail button { padding: 5px; border-bottom-width: 3px; }
+            #rail .new { display: none; }
+            #listTop { padding-top: 22px; }
         }
 
-        .level-artist {
-            color: #999;
-            font-size: 0.6rem;
-            font-style: italic;
+        /* ── Vertical: el arte arriba, la tarjeta debajo y los mods en dos filas ── */
+        @media (max-aspect-ratio: 1/1) {
+            :root {
+                --rail: calc(176px + env(safe-area-inset-bottom));
+                --tooth: 18px;
+                --side: 20px;
+                --art: 40vh;
+                --zig: polygon(0 var(--tooth), 5.56% 0, 11.11% var(--tooth), 16.67% 0, 22.22% var(--tooth), 27.78% 0, 33.33% var(--tooth), 38.89% 0, 44.44% var(--tooth), 50.00% 0, 55.56% var(--tooth), 61.11% 0, 66.67% var(--tooth), 72.22% 0, 77.78% var(--tooth), 83.33% 0, 88.89% var(--tooth), 94.44% 0, 100.00% var(--tooth), 100% 100%, 0 100%);
+            }
+            #arts { inset: 0 0 auto; height: calc(var(--art) + 30px); }
+            #accent, #panel { width: 100%; top: var(--art); }
+            #accent { top: calc(var(--art) - 12px); width: 100%; }
+            #panel { align-items: center; text-align: center; padding: 34px 20px 14px; }
+            #top { left: 0; right: 0; top: 24px; padding: 0 12px; justify-content: space-between; }
+            #top > * { background: #000; padding: 12px; margin: 0; }
+            #top h1 { font-size: 12px; color: #fff; }
+            #logo { height: clamp(70px, 15vh, 220px); object-position: center; }
+            #name { font-size: clamp(16px, 5vw, 34px); }
+            #info { justify-content: center; font-size: 12px; }
+            #play { width: 100%; max-width: 420px; font-size: 17px; }
+            #rail { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; }
+            #rail button { padding: 8px; border-bottom-width: 4px; }
+            #listTop h2 { font-size: 16px; }
+            #search { width: 100%; }
+            #songs { padding: 14px 12px 28px; }
         }
-
-        .level-content {
-            margin-top: 10px;
+        @media (max-aspect-ratio: 1/1) and (max-height: 800px) {
+            :root { --art: 31vh; }
         }
-
-        .mod-card-badge {
-            background: var(--main-red);
-            color: #000;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-size: 0.6rem;
-            font-weight: bold;
-            margin-top: 5px;
-        }
-
-        @media (max-width: 768px) {
-            .title {
-                font-size: 1.5rem;
-            }
-            
-            .mods-grid {
-                grid-template-columns: 1fr;
-                gap: 20px;
-                padding: 10px;
-            }
-            
-            .carousel-track {
-                height: 500px;
-            }
-            
-            .mod-logo-3d {
-                width: 250px;
-                height: 250px;
-            }
-            
-            .carousel-item.center .mod-logo-3d {
-                width: 250px;
-                height: 250px;
-            }
-            
-            .carousel-item.center .mod-title-float {
-                font-size: 1.2rem;
-                top: -80px;
-            }
-            
-            .carousel-item.center .mod-count-float {
-                bottom: -80px;
-            }
-            
-            .carousel-item.center .count-number {
-                font-size: 2.5rem;
-            }
-            
-            .carousel-item.center .count-label {
-                font-size: 0.7rem;
-            }
-            
-            /* Simplificar transformaciones 3D en móvil */
-            .carousel-item.left-1 {
-                transform: translate(-50%, -50%) translateX(-300px) scale(0.55);
-            }
-            
-            .carousel-item.right-1 {
-                transform: translate(-50%, -50%) translateX(300px) scale(0.55);
-            }
-            
-            .carousel-item.left-2,
-            .carousel-item.right-2,
-            .carousel-item.hidden {
-                opacity: 0;
-                pointer-events: none;
-                display: none;
-            }
-            
-            .carousel-nav {
-                width: 60px;
-                height: 60px;
-                font-size: 1.5rem;
-            }
-            
-            .carousel-nav.prev {
-                left: 20px;
-            }
-            
-            .carousel-nav.next {
-                right: 20px;
-            }
-            
-            .carousel-indicator {
-                bottom: 15px;
-                gap: 10px;
-            }
-            
-            .indicator-dot {
-                width: 10px;
-                height: 10px;
-            }
-            
-            .split-view {
-                flex-direction: column;
-            }
-            
-            .level-row {
-                flex-direction: column;
-                gap: 10px;
-            }
+        /* Móviles verticales muy bajos: el logo ya se ve en la fila de abajo */
+        @media (max-aspect-ratio: 1/1) and (max-height: 660px) {
+            :root { --art: 36vh; }
+            #logo { display: none; }
+            #play { font-size: 15px; }
         }
     </style>
-
 </head>
 
 <body>
-    <!-- El resto de tu código HTML permanece igual -->
-    <div class="loading-spinner" id="loadingSpinner">
-        <div class="spinner"></div>
-    </div>
+    <main id="hub">
+        <div id="arts" aria-hidden="true"></div>
+        <div id="accent"></div>
+        <section id="panel" aria-live="polite">
+            <img id="logo" alt="">
+            <h2 id="name"></h2>
+            <p id="info"><span id="count"></span><span id="status"></span></p>
+            <a id="play"></a>
+        </section>
+        <header id="top">
+            <a id="back" href="index.html">◀ VOLVER</a>
+            <h1>FREEPLAY</h1>
+        </header>
+        <nav id="rail" aria-label="Mods"></nav>
+    </main>
 
-    <div class="container-fluid text-center py-3">
-        <h1 class="title display-4 mb-4 glitch-effect">Freeplay</h1>
-
-        <div class="back-button-container">
-            <a href="index.html" class="back-button btn btn-lg px-4" id="backBtn">Volver al menu</a>
+    <!-- Canciones de los mods que no tienen página propia -->
+    <section id="list" hidden aria-labelledby="listName">
+        <div id="listTop">
+            <button id="listBack" type="button">◀ VOLVER</button>
+            <h2 id="listName"></h2>
+            <input id="search" type="search" placeholder="Buscar canción" aria-label="Buscar canción" autocomplete="off">
         </div>
+        <ol id="songs"></ol>
+        <p id="none" hidden>No hay ninguna canción con ese nombre.</p>
+    </section>
 
-        <div class="carousel-container" id="carouselContainer">
-            <div class="carousel-track" id="carouselTrack">
-                <!-- Las tarjetas se generarán dinámicamente -->
-            </div>
-            <div class="carousel-nav prev" id="carouselPrev">◀</div>
-            <div class="carousel-nav next" id="carouselNext">▶</div>
-            <div class="carousel-indicator" id="carouselIndicator"></div>
-        </div>
+    <div id="out"></div>
 
-        <div class="mods-grid" id="modsGrid" style="display: none;">
-            <!-- Las tarjetas se generarán dinámicamente -->
-        </div>
-
-        <div id="levelCatalogContainer"></div>
-    </div>
-
-    <script src="Assets/js/bootstrap.bundle.min.js"></script>
     <script src="Assets/js/christmas-lite.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const loadingSpinner = document.getElementById('loadingSpinner');
-            loadingSpinner.style.display = 'flex';
-
-            const modsData = {
-                "mods": [
+        // Cada mod:
+        //   page    página de su freeplay (el número de canciones sale de su songs-count.json)
+        //   levels  o, si no tiene página, la lista de canciones
+        //   logo, art (fondo) y color de la tarjeta
+        //   status  "new", "updated", "popular" o "coming-soon" (opcional)
+        const mods = [
+            {
+                title: "SONIC.EXE",
+                logo: "images/LogoV2.png",
+                art: "images/freeplay/sonic-exe.webp",
+                color: "#e3170d",
+                status: "updated",
+                page: "Assets/Freeplays/FreeplaySonicExe/"
+            },
+            {
+                title: "SONIC.EXE RERUN",
+                logo: "images/rerun_logo.png",
+                art: "images/freeplay/rerun.webp",
+                color: "#ff00b8",
+                status: "updated",
+                page: "Assets/Freeplays/FreeplayRerun/"
+            },
+            {
+                title: "SONIC LEGACY",
+                logo: "images/soniclegacy.gif",
+                art: "images/freeplay/legacy.webp",
+                color: "#a994b8",
+                page: "Assets/Freeplays/FreeplaySonicLegacy/"
+            },
+            {
+                title: "ILLEGAL INSTRUCTION",
+                logo: "images/NewIIUSTLogo.png",
+                art: "images/freeplay/illegal-instruction.webp",
+                color: "#42d392",
+                status: "popular",
+                page: "Assets/Freeplays/freeplayillegalinstruction/"
+            },
+            {
+                title: "HORRORS UNKNOWN",
+                logo: "images/VOBGameIcon.png",
+                art: "images/freeplay/horrors-unknown.webp",
+                color: "#2f7bff",
+                status: "updated",
+                page: "Assets/Freeplays/freeplayFanon/"
+            },
+            {
+                title: "VS SONIC",
+                logo: "images/VsRewriteLogo.png",
+                art: "images/freeplay/vs-sonic.webp",
+                color: "#ff8a00",
+                page: "Assets/Freeplays/FreeplayVsSonic/"
+            },
+            {
+                title: "BIKINI HORRORS",
+                logo: "images/BikiniHorrorsLogoUPCOMING.webp",
+                art: "images/freeplay/bikini-horrors.webp",
+                color: "#d63bd4",
+                status: "new",
+                page: "Assets/Freeplays/FreeplayBikiniHorrors/"
+            },
+            {
+                title: "EXTRAS SONGS",
+                logo: "images/Bonus.png",
+                art: "images/freeplay/extras.webp",
+                color: "#ffe066",
+                status: "updated",
+                levels: [
                     {
-                        "id": "sonicExeImg",
-                        "image": "images/LogoV2.png",
-                        "title": "SONIC.EXE",
-                        "status": "updated",
-                        "levels": []
+                        "name": "Silly Billy",
+                        "title": "Yourself",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpn9qrxpfgpnerzbef8qypap/releases/01jpn9qrzbmgmfgkjs0kqzaaps"
+                        }
                     },
                     {
-                        "id": "sonicRerunImg",
-                        "image": "images/rerun_logo.png",
-                        "title": "SONIC.EXE RERUN",
-                        "status": "updated",
-                        "levels": []
+                        "name": "Ursed",
+                        "title": "TBOI",
+                        "layouts": {
+                            "Jugar/Play": "https://drive.google.com/file/d/1dRw4RAD61UL5_9ax3Duavpm-O9g_5gb1/view?usp=drivesdk"
+                        }
                     },
                     {
-                        "id": "sonicLegacyImg",
-                        "image": "images/soniclegacy.gif",
-                        "title": "SONIC LEGACY",
-                        "levels": []
+                        "name": "fake baby",
+                        "title": "No More Innocence",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k2bgyp3zedxqtmkr960ztz0w/releases/01k2bgyp45tx4zs9m1f9j8mbb5"
+                        }
                     },
                     {
-                        "id": "illegalInstructionImg",
-                        "image": "images/NewIIUSTLogo.png",
-                        "title": "ILLEGAL INSTRUCTION",
-                        "status": "popular",
-                        "levels": []
+                        "name": "vessel",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpc1hssabqzejk5jpcfgq308/releases/01jpc1hsseqfsa5t8yw20nv31f"
+                        }
                     },
                     {
-                        "id": "fanonHorrorsImg",
-                        "image": "images/VOBGameIcon.png",
-                        "title": "HORRORS UNKNOWN",
-                        "status": "updated",
-                        "levels": []
+                        "name": "shlasher",
+                        "title": "Fakeout",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k4406ybb5q6fe8h77epa4wc6/releases/01k4406ybdw5jmdxf624s4ca73"
+                        }
                     },
                     {
-                        "id": "rewriteImg",
-                        "image": "images/VsRewriteLogo.png",
-                        "title": "Vs Sonic",
-                        "levels": []
+                        "name": "all i have is you",
+                        "title": "Xathus",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jy806tece4xczaw6qcv2braw/releases/01jy806tegm5t7aqy5gba5a5yw"
+                        }
                     },
                     {
-                        "id": "bikiniHorrorsImg",
-                        "image": "images/BikiniHorrorsLogoUPCOMING.webp",
-                        "title": "BIKINI HORRORS",
-                        "status": "coming-soon",
-                        "levels": []
+                        "name": "Tarnished",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jh3mpwqpktjfef4xpd2v8kr1/releases/01jh3mpwqsz7t0n4ypfedpzb4v"
+                        }
                     },
                     {
-                        "id": "ExtrasImg",
-                        "image": "images/Bonus.png",
-                        "title": "Extras Songs",
-                        "status": "updated",
-                        "levels": [
-                            {
-                                "name": "Silly Billy",
-                                "title": "Yourself",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpn9qrxpfgpnerzbef8qypap/releases/01jpn9qrzbmgmfgkjs0kqzaaps"
-                                }
-                            },
-                            {
-                                "name": "Ursed",
-                                "title": "TBOI",
-                                "layouts": {
-                                    "Jugar/Play": "https://drive.google.com/file/d/1dRw4RAD61UL5_9ax3Duavpm-O9g_5gb1/view?usp=drivesdk"
-                                }
-                            },
-                            {
-                                "name": "fake baby",
-                                "title": "No More Innocence",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k2bgyp3zedxqtmkr960ztz0w/releases/01k2bgyp45tx4zs9m1f9j8mbb5"
-                                }
-                            },
-                            {
-                                "name": "vessel",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpc1hssabqzejk5jpcfgq308/releases/01jpc1hsseqfsa5t8yw20nv31f"
-                                }
-                            },
-                            {
-                                "name": "shlasher",
-                                "title": "Fakeout",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k4406ybb5q6fe8h77epa4wc6/releases/01k4406ybdw5jmdxf624s4ca73"
-                                }
-                            },
-                            {
-                                "name": "all i have is you",
-                                "title": "Xathus",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jy806tece4xczaw6qcv2braw/releases/01jy806tegm5t7aqy5gba5a5yw"
-                                }
-                            },
-                            {
-                                "name": "Tarnished",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jh3mpwqpktjfef4xpd2v8kr1/releases/01jh3mpwqsz7t0n4ypfedpzb4v"
-                                }
-                            },
-                            {
-                                "name": "drop and roll",
-                                "title": "Diablo",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecw0z0spnj6c838dhsqg4jz/releases/01jecw100czk08kxdc6newk0pr"
-                                }
-                            },
-                            {
-                                "name": "for you",
-                                "title": "Liz",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecwtp1dxtqvg6jb77qz0xyh/releases/01jecwtq11e34gt8dyetht86fz"
-                                }
-                            },
-                            {
-                                "name": "falter alter prime",
-                                "title": "Majin, 2011X, Lord X, Rewrite",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jfmy5r505t9zpnwk8mfk7gh6/releases/01jfmy5r55mc4vnhgk75smpkd6"
-                                }
-                            },
-                            {
-                                "name": "Endless cycles",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k4hhspcwrc3g2zvw8f1xn3wf/releases/01k4hhspcy72wjx4fbs9je8prt"
-                                }
-                            },
-                            {
-                                "name": "Come Out to Play",
-                                "title": "Sonic.exe",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jmxm7v9mv8yhz4d2sch9ar1f/releases/01jmxm7v9sy8e887k4vs66sbpx"
-                                }
-                            },
-                            {
-                                "name": "Deathbed",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jnvk1nhpbs5xpzcmfz14dey2/releases/01jpecn526t35sa3y19fba1kg7"
-                                }
-                            },
-                            {
-                                "name": "Genesis",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpkvh9x8qjx4d4axa5kx97fc/releases/01jpkvh9xctvz0hz3aswx2rm9f"
-                                }
-                            },
-                            {
-                                "name": "Sloppy Toppy",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jrxv21f4rvgjx2dfp30mgj67/releases/01jrxv21f82z26e9qdykp2k3dm"
-                                }
-                            },
-                            {
-                                "name": "Death Meal",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecrx9aegw6vgkd3qdhawe1s/releases/01kmkz27n86g8d9ratfkg72xh1"
-                                }
-                            },
-                            {
-                                "name": "Undefined demise",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01kacg4jrpp45c6q8n94tfwra1/releases/01kacg4jrsa5djy0g28dg00pes"
-                                }
-                            },
-                            {
-                                "name": "KindAndFair",
-                                "title": "Sonic? (Exeller)",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k3pd4w6yptktvd00bq72hppb/releases/01k4wahcf78axa8fdj355634tz"
-                                }
-                            },
-                            {
-                                "name": "Aftersh0ck",
-                                "title": "Kn0ckback",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jx5v0xezepas8ga6x3r7rn1e/releases/01jx5v0xf9m6wv9knrf14gjxnk"
-                                }
-                            },
-                            {
-                                "name": "Exeneric",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01krpqc6n9qvwfdv483qhs9he0/releases/01krpqc6nbrjb9340k6x638xec"
-                                }
-                            },
-                            {
-                                "name": "Cycles Encore (Honkish Mix)",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k2q9wyd8fqvmgayrgpdqy5qb/releases/01k2q9wydchdrgvcfhwngxe8vg"
-                                }
-                            },
-                            {
-                                "name": "Cycles Encore (7Shots)",
-                                "title": "Lord X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kvghhbpjtqg3jcyxw8m5nw3p/releases/01kvghhbpmjw6wvfajx63zkkvt"
-                                }
-                            },
-                            {
-                                "name": "NO MORE",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jrbz3k4b4mgwj3dvtdz2hs6t/releases/01jrbz3k4expcvq20raabvbe1j"
-                                }
-                            },
-                            {
-                                "name": "Obituary Hole",
-                                "title": "Miku vs 2011X",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k6325497p0ey4r04qcn254nq/releases/01k632549acsjz7tkmh2bcy7bk"
-                                }
-                            },
-                            {
-                                "name": "Horror Showdown",
-                                "title": "Sonic vs Mario",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kvgpy7cfs6ywprkeshhx5fn0/releases/01kvgpy7cjabvywhs9bf6kxvbk"
-                                }
-                            },
-                            {
-                                "name": "Club Penguin Shutdown",
-                                "title": "2017X vs Ollie",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kwpw17wdd1gjyqebn4qdnf3j/releases/01kwpw17wgkp63wvg5ez12rady"
-                                }
-                            },
-                            {
-                                "name": "Upside Down",
-                                "title": "Rewrite",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kxpew7mjfe2xc1cqj936r225/releases/01kxpew7mmb8dq8y4451xvqdmk"
-                                }
-                            },
-                            {
-                                "name": "Genesis",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m03gy4z79zbfe234p097edgy/releases/01m03gy4zec03f7km80fyfd50h"
-                                }
-                            },
-                            {
-                                "name": "Loathing",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m10phqbq8yc9r4ktsnt0vbsg/releases/01m10phqbtvg21r3sjk2v732gr"
-                                }
-                            },
-                            {
-                                "name": "Kawaii",
-                                "title": "NMI",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m0tse06e4ztdae3945nxgw85/releases/01m0tse06h27v2mcmyep6m7pxe"
-                                }
-                            },
-                            {
-                                "name": "A dance With Death",
-                                "title": "Sonic.exe",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01krpvrn65wv50b4ghpas159jj/releases/01krpvrn67qdw273d297yxn8yg"
-                                }
-                            },
-                            {
-                                "name": "Infinity",
-                                "title": "Majin Sonic",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jyzc9p5941ms2e28y1mgeg98/releases/01jyzc9p5bsgeq3503hjf7fze0"
-                                }
-                            },
-                            {
-                                "name": "Bait",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01ktwdqxzqv42r28fz61xm9msb/releases/01ktwdqxzszkkkzsk76c7sp80p"
-                                }
-                            },
-                            {
-                                "name": "Expurgated Miku mix",
-                                "title": "Miku, Mario & Sonic",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jwann6qvkayarc271qvrg89r/releases/01kjgdr8b5ay1negd7ww1snwfz"
-                                }
-                            },
-                            {
-                                "name": "Only me",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m5jwzz3d48php7qq7gb2e8z7/releases/01m5jwzz3gct2ydvj15qn1h4v7"
-                                }
-                            },
-                            {
-                                "name": "Smoke and mirrors",
-                                "title": "Scrimbo",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m64qe23bsg8n51btdxf1rcte/releases/01m64qe23e8dys3h6z1skacj7w"
-                                }
-                            },
-                            {
-                                "name": "Stockpile",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k7qex1m39gy8kwnbf47en61v/releases/01k7qex1m67a8tt9ac8akkfzb0"
-                                }
-                            },
-                            {
-                                "name": "Tick Tock",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k90vwa24yszndmey6v620ckk/releases/01k90vwa28cc83kdvy91hdex2d"
-                                }
-                            },
-                            {
-                                "name": "No Strings",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kb4c0d13jjvj37znq19mc4kf/releases/01kb4c0d16fhfqh3spe1addtcx"
-                                }
-                            },
-                            {
-                                "name": "Toetality",
-                                "title": "2017X vs Tails",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kbb3h36gqm3zvecqghydame0/releases/01kbb3h36k58vzea741b4qmht1"
-                                }
-                            },
-                            {
-                                "name": "Eternal v2",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kfv5edhxkfy6gy47xhgdsfvv/releases/01kfv5edhz2a6j0651gyxyqr5k"
-                                }
-                            },
-                            {
-                                "name": "Dekishi",
-                                "title": "???",
-                                "layouts": {
-                                    "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kydy4q0766676gdezvz8rtkg/releases/01kydy4q09f1a17p1jbeez25q9"
-                                }
-                            }
-                        ]
+                        "name": "drop and roll",
+                        "title": "Diablo",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecw0z0spnj6c838dhsqg4jz/releases/01jecw100czk08kxdc6newk0pr"
+                        }
+                    },
+                    {
+                        "name": "for you",
+                        "title": "Liz",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecwtp1dxtqvg6jb77qz0xyh/releases/01jecwtq11e34gt8dyetht86fz"
+                        }
+                    },
+                    {
+                        "name": "falter alter prime",
+                        "title": "Majin, 2011X, Lord X, Rewrite",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jfmy5r505t9zpnwk8mfk7gh6/releases/01jfmy5r55mc4vnhgk75smpkd6"
+                        }
+                    },
+                    {
+                        "name": "Endless cycles",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k4hhspcwrc3g2zvw8f1xn3wf/releases/01k4hhspcy72wjx4fbs9je8prt"
+                        }
+                    },
+                    {
+                        "name": "Come Out to Play",
+                        "title": "Sonic.exe",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jmxm7v9mv8yhz4d2sch9ar1f/releases/01jmxm7v9sy8e887k4vs66sbpx"
+                        }
+                    },
+                    {
+                        "name": "Deathbed",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jnvk1nhpbs5xpzcmfz14dey2/releases/01jpecn526t35sa3y19fba1kg7"
+                        }
+                    },
+                    {
+                        "name": "Genesis",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jpkvh9x8qjx4d4axa5kx97fc/releases/01jpkvh9xctvz0hz3aswx2rm9f"
+                        }
+                    },
+                    {
+                        "name": "Sloppy Toppy",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jrxv21f4rvgjx2dfp30mgj67/releases/01jrxv21f82z26e9qdykp2k3dm"
+                        }
+                    },
+                    {
+                        "name": "Death Meal",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jecrx9aegw6vgkd3qdhawe1s/releases/01kmkz27n86g8d9ratfkg72xh1"
+                        }
+                    },
+                    {
+                        "name": "Undefined demise",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01kacg4jrpp45c6q8n94tfwra1/releases/01kacg4jrsa5djy0g28dg00pes"
+                        }
+                    },
+                    {
+                        "name": "KindAndFair",
+                        "title": "Sonic? (Exeller)",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01k3pd4w6yptktvd00bq72hppb/releases/01k4wahcf78axa8fdj355634tz"
+                        }
+                    },
+                    {
+                        "name": "Aftersh0ck",
+                        "title": "Kn0ckback",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker.kingamescreator.com/_app/levels/01jx5v0xezepas8ga6x3r7rn1e/releases/01jx5v0xf9m6wv9knrf14gjxnk"
+                        }
+                    },
+                    {
+                        "name": "Exeneric",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01krpqc6n9qvwfdv483qhs9he0/releases/01krpqc6nbrjb9340k6x638xec"
+                        }
+                    },
+                    {
+                        "name": "Cycles Encore (Honkish Mix)",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k2q9wyd8fqvmgayrgpdqy5qb/releases/01k2q9wydchdrgvcfhwngxe8vg"
+                        }
+                    },
+                    {
+                        "name": "Cycles Encore (7Shots)",
+                        "title": "Lord X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kvghhbpjtqg3jcyxw8m5nw3p/releases/01kvghhbpmjw6wvfajx63zkkvt"
+                        }
+                    },
+                    {
+                        "name": "NO MORE",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jrbz3k4b4mgwj3dvtdz2hs6t/releases/01jrbz3k4expcvq20raabvbe1j"
+                        }
+                    },
+                    {
+                        "name": "Obituary Hole",
+                        "title": "Miku vs 2011X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k6325497p0ey4r04qcn254nq/releases/01k632549acsjz7tkmh2bcy7bk"
+                        }
+                    },
+                    {
+                        "name": "Horror Showdown",
+                        "title": "Sonic vs Mario",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kvgpy7cfs6ywprkeshhx5fn0/releases/01kvgpy7cjabvywhs9bf6kxvbk"
+                        }
+                    },
+                    {
+                        "name": "Club Penguin Shutdown",
+                        "title": "2017X vs Ollie",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kwpw17wdd1gjyqebn4qdnf3j/releases/01kwpw17wgkp63wvg5ez12rady"
+                        }
+                    },
+                    {
+                        "name": "Upside Down",
+                        "title": "Rewrite",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kxpew7mjfe2xc1cqj936r225/releases/01kxpew7mmb8dq8y4451xvqdmk"
+                        }
+                    },
+                    {
+                        "name": "Genesis",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m03gy4z79zbfe234p097edgy/releases/01m03gy4zec03f7km80fyfd50h"
+                        }
+                    },
+                    {
+                        "name": "Loathing",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m10phqbq8yc9r4ktsnt0vbsg/releases/01m10phqbtvg21r3sjk2v732gr"
+                        }
+                    },
+                    {
+                        "name": "Kawaii",
+                        "title": "NMI",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m0tse06e4ztdae3945nxgw85/releases/01m0tse06h27v2mcmyep6m7pxe"
+                        }
+                    },
+                    {
+                        "name": "A dance With Death",
+                        "title": "Sonic.exe",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01krpvrn65wv50b4ghpas159jj/releases/01krpvrn67qdw273d297yxn8yg"
+                        }
+                    },
+                    {
+                        "name": "Infinity",
+                        "title": "Majin Sonic",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jyzc9p5941ms2e28y1mgeg98/releases/01jyzc9p5bsgeq3503hjf7fze0"
+                        }
+                    },
+                    {
+                        "name": "Bait",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01ktwdqxzqv42r28fz61xm9msb/releases/01ktwdqxzszkkkzsk76c7sp80p"
+                        }
+                    },
+                    {
+                        "name": "Expurgated Miku mix",
+                        "title": "Miku, Mario & Sonic",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01jwann6qvkayarc271qvrg89r/releases/01kjgdr8b5ay1negd7ww1snwfz"
+                        }
+                    },
+                    {
+                        "name": "Only me",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m5jwzz3d48php7qq7gb2e8z7/releases/01m5jwzz3gct2ydvj15qn1h4v7"
+                        }
+                    },
+                    {
+                        "name": "Smoke and mirrors",
+                        "title": "Scrimbo",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m64qe23bsg8n51btdxf1rcte/releases/01m64qe23e8dys3h6z1skacj7w"
+                        }
+                    },
+                    {
+                        "name": "Stockpile",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k7qex1m39gy8kwnbf47en61v/releases/01k7qex1m67a8tt9ac8akkfzb0"
+                        }
+                    },
+                    {
+                        "name": "Tick Tock",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01k90vwa24yszndmey6v620ckk/releases/01k90vwa28cc83kdvy91hdex2d"
+                        }
+                    },
+                    {
+                        "name": "No Strings",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kb4c0d13jjvj37znq19mc4kf/releases/01kb4c0d16fhfqh3spe1addtcx"
+                        }
+                    },
+                    {
+                        "name": "Toetality",
+                        "title": "2017X vs Tails",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kbb3h36gqm3zvecqghydame0/releases/01kbb3h36k58vzea741b4qmht1"
+                        }
+                    },
+                    {
+                        "name": "Eternal v2",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kfv5edhxkfy6gy47xhgdsfvv/releases/01kfv5edhz2a6j0651gyxyqr5k"
+                        }
+                    },
+                    {
+                        "name": "Dekishi",
+                        "title": "???",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01kydy4q0766676gdezvz8rtkg/releases/01kydy4q09f1a17p1jbeez25q9"
+                        }
+                    },
+                    {
+                        "name": "You Can't Run 2011x Edition",
+                        "title": "2011X",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m7c6nkfytswwbsnvxqts2xjx/releases/01m7c6nkg1xg95awbh2apfsq4n"
+                        }
+                    },
+                    {
+                        "name": "Song342",
+                        "title": "Javier",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m8m02xmqme6kaw4yavdce0gb/releases/01m8m02xmtszpkf6afspebedsc"
+                        }
+                    },
+                    {
+                        "name": "Timorous",
+                        "title": "Tails Halloween",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m82gj02jhendnjydy6p8nrp5/releases/01m82gj02pdcvd16gtedxx7r2s"
+                        }
+                    },
+                    {
+                        "name": "No Breath",
+                        "title": "Asphixya",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m931vpdfn1cyrz93r92bczem/releases/01m931vpdjvnjrx78w41j4q9n5"
+                        }
+                    },
+                    {
+                        "name": "Endless Forest [USA]",
+                        "title": "Majin",
+                        "layouts": {
+                            "Jugar/Play": "https://funkymaker-app.kingamescreator.com/levels/01m9yqpf8gct0d4xgpz9wjhcgq/releases/01m9yqpf8jm8xgz1zq3tcp9jk5"
+                        }
                     }
                 ]
-            };
+            }
+        ];
 
-            const modsGrid = document.getElementById('modsGrid');
-            const levelCatalogContainer = document.getElementById('levelCatalogContainer');
-            let selectedModIndex = -1;
-            
-            // Sonidos
-            const scrollSound = new Audio('sounds/pauseScrollMenu.ogg');
-            const confirmSound = new Audio('sounds/confirmMenu.ogg');
-            
-            function playSound(audio) {
-                if (audio) {
-                    audio.currentTime = 0;
-                    audio.play().catch(() => {});
+        const $ = id => document.getElementById(id);
+        const STATUS = { new: 'NUEVO', updated: 'ACTUALIZADO', popular: 'POPULAR' };
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const plural = n => n === 1 ? 'canción' : 'canciones';
+        const plain = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        const urlOf = level => Object.values(level.layouts).find(u => u && u.trim());
+
+        // Recuerda el último mod al volver de su freeplay (puede estar bloqueado en modo privado)
+        const memory = {
+            get() { try { return sessionStorage.getItem('freeplay_mod'); } catch { return null; } },
+            set(v) { try { sessionStorage.setItem('freeplay_mod', v); } catch { /* sin recordar */ } }
+        };
+
+        const sounds = { scroll: new Audio('sounds/pauseScrollMenu.ogg'), confirm: new Audio('sounds/confirmMenu.ogg') };
+        function play(name) {
+            sounds[name].currentTime = 0;
+            sounds[name].play().catch(() => {});
+        }
+
+        // ── Montaje ──
+        let cur = -1;
+        const arts = mods.map(m => {
+            const img = new Image();
+            img.alt = '';
+            $('arts').append(img);
+            return img;
+        });
+        const loadArt = i => { if (!arts[i].src) arts[i].src = mods[i].art; };
+        const tiles = mods.map((m, i) => {
+            const b = document.createElement('button');
+            const img = new Image();
+            b.type = 'button';
+            img.src = m.logo;
+            img.alt = m.title;
+            b.append(img);
+            if (m.status === 'new') {
+                const tag = document.createElement('span');
+                tag.className = 'new';
+                tag.textContent = STATUS.new;
+                b.append(tag);
+            }
+            b.addEventListener('click', () => i === cur ? enter() : select(i));
+            $('rail').append(b);
+            return b;
+        });
+
+        // ── Selección ──
+        function showCount() {
+            const { ready, total } = mods[cur];
+            $('count').textContent = ready === undefined ? ''
+                : ready < total ? `${ready} de ${total} ${plural(total)}` : `${ready} ${plural(ready)}`;
+        }
+        function select(i, silent = false) {
+            i = (i + mods.length) % mods.length;
+            if (i === cur) return;
+            const before = cur, m = mods[i];
+            cur = i;
+            memory.set(i);
+            document.documentElement.style.setProperty('--color', m.color);
+            loadArt(i);
+            arts.forEach((a, n) => { a.className = n === i ? 'on' : n === before ? 'under' : ''; });
+            tiles.forEach((t, n) => n === i ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
+
+            $('logo').src = m.logo;
+            $('name').textContent = m.title;
+            $('status').textContent = STATUS[m.status] || '';
+            $('status').hidden = !STATUS[m.status];
+            showCount();
+            const soon = m.status === 'coming-soon';
+            $('play').textContent = soon ? 'MUY PRONTO' : m.page ? 'JUGAR' : 'VER CANCIONES';
+            $('play').toggleAttribute('aria-disabled', soon);
+            if (soon) $('play').removeAttribute('href');
+            else $('play').href = m.page ? m.page + 'index.html' : listUrl(i);
+
+            if (!silent) play('scroll');
+            if (silent || calm) return;
+            // Entra como la tarjeta de título: el color barre y los textos llegan escalonados
+            const dir = i > before ? 1 : -1, tall = innerWidth <= innerHeight;
+            const out = { duration: 380, easing: 'cubic-bezier(.16, 1, .3, 1)' };
+            arts[i].animate([{ transform: `translateX(${8 * dir}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], out);
+            $('accent').animate([{ transform: tall ? 'translateY(50%)' : 'translateX(-60%)' }, { transform: 'none' }], out);
+            ['logo', 'name', 'info', 'play'].forEach((id, n) => $(id).animate(
+                [{ transform: `translateX(${-60 - n * 40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], out));
+        }
+
+        // ── Entrar ──
+        function enter() {
+            const m = mods[cur];
+            if (m.status === 'coming-soon' || document.body.classList.contains('leaving')) return;
+            play('confirm');
+            if (!m.page) return openList(cur, true);
+            document.body.classList.add('leaving');
+            if (!calm) $('play').animate([{ background: '#fff' }, { background: m.color }], { duration: 110, iterations: 6 });
+            setTimeout(() => { location.href = m.page + 'index.html'; }, 600);
+        }
+        // Al volver con «atrás» el navegador puede devolver la página tal como quedó
+        addEventListener('pageshow', () => document.body.classList.remove('leaving'));
+
+        const modified = e => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
+        $('play').addEventListener('click', e => {
+            if (modified(e)) return;
+            e.preventDefault();
+            enter();
+        });
+        $('logo').addEventListener('click', enter);
+        $('arts').addEventListener('click', enter);
+
+        // ── Lista de canciones ──
+        const listUrl = i => `?mod=${i + 1}&name=${mods[i].title.replace(/\s+/g, '-')}`;
+        let pushed = false;
+        function openList(i, push) {
+            const m = mods[i];
+            $('listName').textContent = m.title;
+            $('search').value = '';
+            $('songs').replaceChildren(...m.levels.map((level, n) => {
+                const li = document.createElement('li'), a = document.createElement('a'), url = urlOf(level);
+                const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; a.append(e); };
+                add('i', String(n + 1).padStart(2, '0'));
+                add('span', level.name.toUpperCase());
+                add('b', url ? '▶' : 'PRONTO');
+                add('small', 'vs ' + level.title);
+                if (url) {
+                    a.href = url;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    // El enlace se copia por si hay que pegarlo dentro de FunkyMaker
+                    a.addEventListener('click', () => navigator.clipboard?.writeText(url).catch(() => {}));
                 }
+                li.dataset.find = plain(level.name + level.title);
+                li.append(a);
+                return li;
+            }));
+            filter();
+            $('list').hidden = false;
+            $('list').scrollTop = 0;
+            $('hub').inert = true;
+            $('listBack').focus({ focusVisible: false });
+            pushed = push;
+            if (push) history.pushState({ list: i }, '', listUrl(i));
+        }
+        function hideList() {
+            $('list').hidden = true;
+            $('hub').inert = false;
+            $('play').focus({ focusVisible: false });
+        }
+        function closeList() {
+            if (pushed) return history.back();
+            history.replaceState(null, '', location.pathname);
+            hideList();
+        }
+        function filter() {
+            const q = plain($('search').value);
+            let found = 0;
+            for (const li of $('songs').children) {
+                li.hidden = !li.dataset.find.includes(q);
+                if (!li.hidden) found++;
             }
+            $('none').hidden = !!found;
+        }
+        $('search').addEventListener('input', filter);
+        $('listBack').addEventListener('click', closeList);
+        addEventListener('popstate', e => {
+            pushed = false;
+            if (e.state && 'list' in e.state) {
+                select(e.state.list, true);
+                openList(e.state.list, false);
+                pushed = true;
+            } else if (!$('list').hidden) hideList();
+        });
 
-            // Sistema de badges vistos
-            function getViewedBadges() {
-                const viewed = localStorage.getItem('viewedBadges');
-                return viewed ? JSON.parse(viewed) : [];
+        // ── Teclado, rueda y dedo ──
+        addEventListener('keydown', e => {
+            if (modified(e)) return;
+            if (!$('list').hidden) {
+                if (e.key === 'Escape') closeList();
+                return;
             }
-
-            function markBadgeAsViewed(modId) {
-                const viewed = getViewedBadges();
-                if (!viewed.includes(modId)) {
-                    viewed.push(modId);
-                    localStorage.setItem('viewedBadges', JSON.stringify(viewed));
-                }
-            }
-
-            function isBadgeViewed(modId) {
-                return getViewedBadges().includes(modId);
-            }
-
-            // Sistema de caché de imágenes simplificado
-            function preloadImage(src) {
-                return new Promise((resolve) => {
-                    const img = new Image();
-                    img.onload = () => resolve(img.src);
-                    img.onerror = () => resolve(src); // Fallback
-                    img.src = src;
-                });
-            }
-
-            // Intersection Observer simplificado
-            const imageObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const img = entry.target;
-                        const src = img.dataset.src;
-                        if (src) {
-                            img.src = src;
-                            img.classList.add('loaded');
-                            const loader = img.parentElement.querySelector('.image-loader');
-                            if (loader) loader.style.display = 'none';
-                        }
-                        imageObserver.unobserve(img);
-                    }
-                });
-            });
-
-            function hideLoadingSpinner() {
-                setTimeout(() => {
-                    loadingSpinner.style.display = 'none';
-                }, 500);
-            }
-
-            function createLevelItem(level, levelIndex) {
-                const levelItem = document.createElement('div');
-                levelItem.className = 'level-item';
-
-                // Header de la canción
-                const levelHeader = document.createElement('div');
-                levelHeader.className = 'level-header';
-
-                const levelNumber = document.createElement('span');
-                levelNumber.className = 'level-number';
-                levelNumber.textContent = levelIndex.toString().padStart(2, '0');
-
-                const levelName = document.createElement('span');
-                levelName.className = 'level-name';
-                levelName.textContent = level.name.toUpperCase();
-
-                const levelArtist = document.createElement('span');
-                levelArtist.className = 'level-artist';
-                levelArtist.textContent = `vs ${level.title}`;
-
-                levelHeader.appendChild(levelNumber);
-                levelHeader.appendChild(levelName);
-                levelHeader.appendChild(levelArtist);
-
-                // Contenido de la canción
-                const levelContent = document.createElement('div');
-                levelContent.className = 'level-content';
-
-                const layoutContainer = document.createElement('div');
-                layoutContainer.className = 'layout-options';
-
-                for (const [layoutType, layoutUrl] of Object.entries(level.layouts)) {
-                    const layoutBtn = document.createElement('button');
-                    layoutBtn.className = 'layout-btn';
-                    
-                    // Iconos para diferentes tipos de layout
-                    let icon = '▶';
-                    if (layoutType.toLowerCase().includes('vertical')) icon = '📱';
-                    if (layoutType.toLowerCase().includes('horizontal')) icon = '💻';
-                    if (layoutType.toLowerCase().includes('coming')) icon = '⏳';
-                    if (layoutType.toLowerCase().includes('old')) icon = '🕰';
-                    if (layoutType.toLowerCase().includes('new')) icon = '✨';
-                    
-                    layoutBtn.innerHTML = `${icon} ${layoutType.toUpperCase()}`;
-                    
-                    layoutBtn.onclick = (e) => {
-                        e.preventDefault();
-                        if (layoutUrl && layoutUrl.trim() !== '') {
-                            // Efecto ripple
-                            createRipple(e, layoutBtn);
-                            
-                            // Animación de click
-                            layoutBtn.classList.add('btn-clicked');
-                            
-                            // Feedback visual mejorado
-                            layoutBtn.style.background = '#00ff00';
-                            layoutBtn.style.color = '#000';
-                            layoutBtn.style.transform = 'scale(0.95)';
-                            layoutBtn.textContent = '✓ ABRIENDO...';
-                            
-                            setTimeout(() => {
-                                layoutBtn.innerHTML = `${icon} ${layoutType.toUpperCase()}`;
-                                layoutBtn.style.background = '';
-                                layoutBtn.style.color = '';
-                                layoutBtn.style.transform = '';
-                                layoutBtn.classList.remove('btn-clicked');
-                            }, 1000);
-                            
-                            // Copiar URL y abrir
-                            navigator.clipboard.writeText(layoutUrl).then(() => {
-                                console.log('URL copiada:', layoutUrl);
-                            }).catch(() => {
-                                console.log('No se pudo copiar la URL');
-                            });
-                            window.open(layoutUrl, '_blank');
-                        }
-                    };
-                    
-                    if (!layoutUrl || layoutUrl.trim() === '') {
-                        layoutBtn.disabled = true;
-                    }
-                    
-                    layoutContainer.appendChild(layoutBtn);
-                }
-
-                levelContent.appendChild(layoutContainer);
-                levelItem.appendChild(levelHeader);
-                levelItem.appendChild(levelContent);
-
-                return levelItem;
-            }
-
-            // Configuración centralizada de mods especiales
-            const SPECIAL_MODS_CONFIG = {
-                songsCountFiles: {
-                    'sonicExeImg': 'Assets/Freeplays/FreeplaySonicExe/songs-count.json',
-                    'sonicRerunImg': 'Assets/Freeplays/FreeplayRerun/songs-count.json',
-                    'sonicLegacyImg': 'Assets/Freeplays/FreeplaySonicLegacy/songs-count.json',
-                    'illegalInstructionImg': 'Assets/Freeplays/freeplayillegalinstruction/songs-count.json',
-                    'fanonHorrorsImg': 'Assets/Freeplays/freeplayFanon/songs-count.json',
-                    'rewriteImg': 'Assets/Freeplays/FreeplayVsSonic/songs-count.json'
-                },
-                redirects: {
-                    'sonicExeImg': 'Assets/Freeplays/FreeplaySonicExe/index.html',
-                    'sonicRerunImg': 'Assets/Freeplays/FreeplayRerun/index.html',
-                    'sonicLegacyImg': 'Assets/Freeplays/FreeplaySonicLegacy/index.html',
-                    'illegalInstructionImg': 'Assets/Freeplays/freeplayillegalinstruction/index.html',
-                    'fanonHorrorsImg': 'Assets/Freeplays/freeplayFanon/index.html',
-                    'rewriteImg': 'Assets/Freeplays/FreeplayVsSonic/index.html'
-                }
-            };
-
-            // Función centralizada para manejar redirecciones de mods especiales
-            function handleModRedirect(mod, card = null, e = null) {
-                if (SPECIAL_MODS_CONFIG.redirects[mod.id]) {
-                    if (card && e) createRipple(e, card);
-                    if (card) card.classList.add('card-clicked');
-                    playSound(confirmSound);
-                    const loadingSpinner = document.getElementById('loadingSpinner');
-                    if (loadingSpinner) loadingSpinner.style.display = 'flex';
-                    
-                    setTimeout(() => {
-                        window.location.href = SPECIAL_MODS_CONFIG.redirects[mod.id];
-                    }, 400);
-                    return true;
-                }
-                return false;
-            }
-
-            // Función para cargar el conteo de canciones de un mod
-            async function loadSongCount(mod) {
-                let songCount = mod.levels.length;
-                let availableSongs = mod.levels.filter(level => 
-                    Object.values(level.layouts).some(url => url && url.trim() !== '')
-                ).length;
-                
-                if (SPECIAL_MODS_CONFIG.songsCountFiles[mod.id]) {
-                    try {
-                        const response = await fetch(SPECIAL_MODS_CONFIG.songsCountFiles[mod.id]);
-                        if (response.ok) {
-                            const data = await response.json();
-                            songCount = data.totalSongs;
-                            availableSongs = data.availableSongs;
-                        }
-                    } catch (error) {
-                        console.log('Could not load song count for', mod.id);
-                    }
-                }
-                
-                return { songCount, availableSongs };
-            }
-
-
-            // ══════════════════════════════════════════════════════════════
-            // CÓDIGO LEGACY - createModCards() NO SE USA
-            // El freeplay ahora usa solo el sistema de carrusel 3D
-            // Este código se mantiene comentado por si se necesita en el futuro
-            // ══════════════════════════════════════════════════════════════
-            /*
-            function createModCards() {
-                // ... CÓDIGO REMOVIDO ...
-                // Esta función no se llama desde ningún lugar
-                // Solo se usa createCarousel() en la inicialización
-            }
-            */
-
-            // ══════════════════════════════════════════════════════════════
-            // CAROUSEL 3D SYSTEM
-            // ══════════════════════════════════════════════════════════════
-            let currentCarouselIndex = 0;
-            const carouselTrack = document.getElementById('carouselTrack');
-            const carouselPrev = document.getElementById('carouselPrev');
-            const carouselNext = document.getElementById('carouselNext');
-            const carouselIndicator = document.getElementById('carouselIndicator');
-            
-            async function createCarousel() {
-                carouselTrack.innerHTML = '';
-                carouselIndicator.innerHTML = '';
-                
-                for (let i = 0; i < modsData.mods.length; i++) {
-                    const mod = modsData.mods[i];
-                    
-                    // Cargar conteo de canciones
-                    const { songCount, availableSongs } = await loadSongCount(mod);
-                    
-                    // Crear item del carousel con logo 3D y textos flotantes
-                    const item = document.createElement('div');
-                    item.className = 'carousel-item';
-                    item.dataset.index = i;
-                    
-                    const showBadge = mod.status && !isBadgeViewed(mod.id);
-                    const statusBadge = showBadge ? `<div class="status-badge ${mod.status}">${mod.status.toUpperCase()}</div>` : '';
-                    
-                    item.innerHTML = `
-                        ${statusBadge}
-                        <div class="mod-title-float">${mod.title}</div>
-                        <div class="mod-logo-3d">
-                            <img src="${mod.image}" alt="${mod.title}">
-                        </div>
-                        <div class="mod-count-float">
-                            <div class="count-number">${availableSongs}</div>
-                            <div class="count-label">Songs Available</div>
-                        </div>
-                    `;
-                    
-                    item.addEventListener('click', () => handleCarouselClick(mod, i));
-                    carouselTrack.appendChild(item);
-                    
-                    // Crear indicador
-                    const dot = document.createElement('div');
-                    dot.className = 'indicator-dot';
-                    dot.addEventListener('click', () => goToSlide(i));
-                    carouselIndicator.appendChild(dot);
-                }
-                
-                updateCarouselPositions();
-            }
-            
-            function updateCarouselPositions() {
-                const items = carouselTrack.querySelectorAll('.carousel-item');
-                const dots = carouselIndicator.querySelectorAll('.indicator-dot');
-                const total = items.length;
-                
-                items.forEach((item, index) => {
-                    item.className = 'carousel-item';
-                    const diff = index - currentCarouselIndex;
-                    
-                    if (diff === 0) {
-                        item.classList.add('center');
-                    } else if (diff === 1 || diff === -(total - 1)) {
-                        item.classList.add('right-1');
-                    } else if (diff === 2 || diff === -(total - 2)) {
-                        item.classList.add('right-2');
-                    } else if (diff === -1 || diff === total - 1) {
-                        item.classList.add('left-1');
-                    } else if (diff === -2 || diff === total - 2) {
-                        item.classList.add('left-2');
-                    } else {
-                        item.classList.add('hidden');
-                    }
-                });
-                
-                dots.forEach((dot, index) => {
-                    dot.classList.toggle('active', index === currentCarouselIndex);
-                });
-            }
-            
-            function goToSlide(index) {
-                currentCarouselIndex = index;
-                updateCarouselPositions();
-                playSound(scrollSound);
-            }
-            
-            function nextSlide() {
-                currentCarouselIndex = (currentCarouselIndex + 1) % modsData.mods.length;
-                updateCarouselPositions();
-                playSound(scrollSound);
-            }
-            
-            function prevSlide() {
-                currentCarouselIndex = (currentCarouselIndex - 1 + modsData.mods.length) % modsData.mods.length;
-                updateCarouselPositions();
-                playSound(scrollSound);
-            }
-            
-            function handleCarouselClick(mod, index) {
-                if (index !== currentCarouselIndex) {
-                    goToSlide(index);
-                    return;
-                }
-                
-                // Verificar si es COMING SOON
-                if (mod.status === 'coming-soon') {
-                    showComingSoonModal(mod);
-                    playSound(confirmSound);
-                    return;
-                }
-                
-                // Verificar si es un mod con freeplay especial
-                if (handleModRedirect(mod)) {
-                    return;
-                }
-                
-                // Para mods sin freeplay propio, mostrar lista de canciones
-                selectedModIndex = index;
-                showModLevels(index);
-                playSound(confirmSound);
-            }
-            
-            carouselPrev.addEventListener('click', prevSlide);
-            carouselNext.addEventListener('click', nextSlide);
-            
-            // Navegación con teclado
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'ArrowLeft') prevSlide();
-                if (e.key === 'ArrowRight') nextSlide();
-            });
-            
-            function showModLevels(index) {
-                const selectedCard = document.querySelector(`[data-index="${index}"]`);
-                
-                if (selectedCard) {
-                    // Ocultar carrusel
-                    const carouselContainer = document.getElementById('carouselContainer');
-                    if (carouselContainer) {
-                        carouselContainer.style.display = 'none';
-                    }
-                    
-                    modsGrid.classList.add('hiding');
-                    
-                    setTimeout(() => {
-                        const splitContainer = document.createElement('div');
-                        splitContainer.className = 'split-view';
-                        splitContainer.id = 'splitView';
-                    
-                    // Crear tarjeta seleccionada desde cero
-                    const cardClone = document.createElement('div');
-                    cardClone.className = 'mod-card selected-mod-card active';
-                    
-                    const mod = modsData.mods[index];
-                    const songCount = mod.levels.length;
-                    const availableSongs = mod.levels.filter(level => 
-                        Object.values(level.layouts).some(url => url && url.trim() !== '')
-                    ).length;
-                    
-                    const statusBadge = mod.status ? `<div class="status-badge ${mod.status}">${mod.status.toUpperCase()}</div>` : '';
-                    
-                    // Usar imagen directamente o fallback
-                    const imgSrc = mod.image || 'images/logo_sonic_puto_exe.png';
-                    
-                    cardClone.innerHTML = `
-                        <div class="mod-info-panel">
-                            <div class="mod-icon">🎵</div>
-                            <div class="mod-name-display">${mod.title}</div>
-                        </div>
-                        <div class="mod-card-content">
-                            <div class="mod-card-title">${mod.title}</div>
-                            <div class="mod-card-info">${songCount} niveles totales</div>
-                            <div class="mod-card-badge">${availableSongs} disponibles</div>
-                        </div>
-                        ${statusBadge}
-                    `;
-                    
-                    // Crear sección de niveles
-                    const levelsSection = document.createElement('div');
-                    levelsSection.className = 'levels-section';
-                    
-                    // Botón de cerrar con texto adaptativo
-                    const closeBtn = document.createElement('button');
-                    closeBtn.className = 'close-levels-btn';
-                    const isMobile = window.innerWidth <= 768;
-                    closeBtn.textContent = isMobile ? '✕ CERRAR' : '✕ CLOSE LEVELS';
-                    closeBtn.onclick = (e) => {
-                        createRipple(e, closeBtn);
-                        closeBtn.classList.add('btn-clicked');
-                        setTimeout(() => {
-                            closeBtn.classList.remove('btn-clicked');
-                            closeLevels();
-                        }, 200);
-                    };
-                    
-                    // Agregar contenido del catálogo directamente
-                    levelsSection.appendChild(closeBtn);
-                    
-                    // Agregar indicador de swipe en móviles
-                    if (isMobile) {
-                        const swipeHint = document.createElement('div');
-                        swipeHint.style.cssText = `
-                            text-align: center;
-                            font-size: 0.6rem;
-                            color: #666;
-                            margin-bottom: 10px;
-                            padding: 5px;
-                            border: 1px dashed #333;
-                            border-radius: 5px;
-                        `;
-                        swipeHint.textContent = '→ Desliza hacia la derecha para cerrar';
-                        levelsSection.appendChild(swipeHint);
-                    }
-                    
-                    // Copiar el contenido del catálogo original
-                    const catalogTitle = document.createElement('h3');
-                    catalogTitle.className = 'mb-4 glitch-effect';
-                    catalogTitle.textContent = `${index + 1}. ${modsData.mods[index].title} LEVELS`;
-                    levelsSection.appendChild(catalogTitle);
-                    
-                    // Crear filas de niveles
-                    for (let i = 0; i < mod.levels.length; i += 2) {
-                        const row = document.createElement('div');
-                        row.className = 'level-row';
-                        
-                        if (mod.levels[i]) {
-                            row.appendChild(createLevelItem(mod.levels[i], i + 1));
-                        }
-                        
-                        if (mod.levels[i + 1]) {
-                            row.appendChild(createLevelItem(mod.levels[i + 1], i + 2));
-                        }
-                        
-                        levelsSection.appendChild(row);
-                    }
-                    
-                        splitContainer.appendChild(cardClone);
-                        splitContainer.appendChild(levelsSection);
-                        
-                        modsGrid.style.display = 'none';
-                        modsGrid.classList.remove('hiding');
-                        levelCatalogContainer.innerHTML = '';
-                        levelCatalogContainer.appendChild(splitContainer);
-                        levelCatalogContainer.style.display = 'block';
-                    
-                        if (isMobile) {
-                            setTimeout(() => {
-                                splitContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            }, 100);
-                        }
-                    }, 400);
-                }
-                
-                // Actualizar URL con parámetros
-                const url = new URL(window.location);
-                url.searchParams.set('mod', index + 1);
-                url.searchParams.set('name', modsData.mods[index].title.replace(/\s+/g, '-'));
-                window.history.pushState({}, '', url);
-            }
-            
-            function closeLevels() {
-                const splitView = document.getElementById('splitView');
-                if (splitView) {
-                    splitView.classList.add('closing');
-                    
-                    setTimeout(() => {
-                        // Limpiar contenedor de niveles
-                        levelCatalogContainer.innerHTML = '';
-                        levelCatalogContainer.style.display = 'none';
-                        
-                        // Restaurar vista del carrusel
-                        const carouselContainer = document.getElementById('carouselContainer');
-                        if (carouselContainer) {
-                            carouselContainer.style.display = 'flex';
-                        }
-                        
-                        // Restaurar vista de grid con animación
-                        modsGrid.style.display = 'flex';
-                        modsGrid.style.opacity = '0';
-                        modsGrid.style.transform = 'scale(0.95)';
-                        
-                        setTimeout(() => {
-                            modsGrid.style.opacity = '1';
-                            modsGrid.style.transform = 'scale(1)';
-                            modsGrid.style.transition = 'all 0.4s ease';
-                        }, 50);
-                        
-                        // Limpiar selección
-                        document.querySelectorAll('.mod-card').forEach(c => c.classList.remove('active'));
-                        selectedModIndex = -1;
-                        
-                        // Limpiar URL
-                        const url = new URL(window.location);
-                        url.searchParams.delete('mod');
-                        url.searchParams.delete('name');
-                        window.history.replaceState({}, '', url);
-                        
-                        // Scroll suave al inicio en móviles
-                        if (isMobileDevice()) {
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }
-                    }, 400);
-                }
-            }
-            
-            // Leer parámetros de URL al cargar
-            function loadFromURL() {
-                const urlParams = new URLSearchParams(window.location.search);
-                const modParam = urlParams.get('mod');
-                if (modParam) {
-                    const modIndex = parseInt(modParam) - 1;
-                    if (modIndex >= 0 && modIndex < modsData.mods.length) {
-                        setTimeout(() => {
-                            const card = document.querySelector(`[data-index="${modIndex}"]`);
-                            if (card) {
-                                card.classList.add('active');
-                                selectedModIndex = modIndex;
-                            }
-                            showModLevels(modIndex);
-                        }, 1000);
-                    }
-                }
-            }
-            // Navegación por teclado (PC) y botón atrás (móvil)
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && selectedModIndex !== -1) {
-                    e.preventDefault();
-                    closeLevels();
-                }
-            });
-
-            // Manejar botón atrás del navegador en móviles
-            window.addEventListener('popstate', function(e) {
-                const urlParams = new URLSearchParams(window.location.search);
-                if (!urlParams.has('mod') && selectedModIndex !== -1) {
-                    closeLevels();
-                }
-            });
-
-            // Orientación de pantalla
-            window.addEventListener('orientationchange', function() {
-                setTimeout(() => {
-                    // Reajustar layout después del cambio de orientación
-                    if (selectedModIndex !== -1) {
-                        const splitView = document.getElementById('splitView');
-                        if (splitView && window.innerWidth <= 768) {
-                            // Forzar recálculo del layout
-                            splitView.style.display = 'none';
-                            splitView.offsetHeight; // Trigger reflow
-                            splitView.style.display = 'flex';
-                        }
-                    }
-                }, 500);
-            });
-            // Efecto de glitch simplificado
-            setInterval(() => {
-                const elements = document.querySelectorAll('.glitch-effect');
-                if (elements.length > 0 && Math.random() > 0.8) {
-                    const el = elements[Math.floor(Math.random() * elements.length)];
-                    el.style.animation = 'none';
-                    setTimeout(() => el.style.animation = '', 10);
-                }
-            }, 5000);
-
-            // Funcionalidad táctil mejorada para móviles
-            let touchStartX = 0;
-            let touchStartY = 0;
-            let isSwiping = false;
-
-            // Prevenir doble-tap zoom (Android)
-            document.addEventListener('dblclick', function (e) {
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+            if (step) {
                 e.preventDefault();
-            }, { passive: false });
-
-            // Prevenir gestos de zoom con múltiples toques
-            document.addEventListener('gesturestart', function (e) {
+                select(cur + step);
+                if ($('rail').contains(document.activeElement)) tiles[cur].focus();
+            } else if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) {
+                // Sin esto, el mismo Enter pulsaría el botón que recibe el foco al abrir la lista
                 e.preventDefault();
-            }, { passive: false });
-
-            document.addEventListener('gesturechange', function (e) {
-                e.preventDefault();
-            }, { passive: false });
-
-            document.addEventListener('gestureend', function (e) {
-                e.preventDefault();
-            }, { passive: false });
-
-            // Gestos táctiles para navegación
-            document.addEventListener('touchstart', function (e) {
-                if (e.touches.length === 1) {
-                    touchStartX = e.touches[0].clientX;
-                    touchStartY = e.touches[0].clientY;
-                    isSwiping = false;
-                }
-            }, { passive: true });
-
-            document.addEventListener('touchmove', function (e) {
-                if (e.touches.length === 1 && !isSwiping) {
-                    const touchX = e.touches[0].clientX;
-                    const touchY = e.touches[0].clientY;
-                    const deltaX = touchX - touchStartX;
-                    const deltaY = touchY - touchStartY;
-
-                    // Detectar swipe horizontal
-                    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
-                        isSwiping = true;
-                        
-                        // Swipe hacia la derecha para cerrar niveles (solo en vista dividida)
-                        if (deltaX > 0 && selectedModIndex !== -1 && window.innerWidth <= 768) {
-                            closeLevels();
-                        }
-                    }
-                }
-            }, { passive: true });
-
-            // Optimización para dispositivos móviles
-            function isMobileDevice() {
-                return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
-                       (window.innerWidth <= 768 && 'ontouchstart' in window);
-            }
-
-            // Ajustes específicos para móviles
-            if (isMobileDevice()) {
-                // Reducir animaciones en dispositivos de bajo rendimiento
-                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (prefersReducedMotion) {
-                    document.documentElement.style.setProperty('--animation-duration', '0.1s');
-                }
-
-                // Optimizar scroll en iOS
-                document.body.style.webkitOverflowScrolling = 'touch';
-                
-                // Mejorar rendimiento en dispositivos táctiles
-                document.addEventListener('touchstart', function() {}, { passive: true });
-            }
-            // Función para crear efecto ripple
-            function createRipple(event, element) {
-                const ripple = document.createElement('span');
-                ripple.className = 'ripple-effect';
-                
-                const rect = element.getBoundingClientRect();
-                const size = Math.max(rect.width, rect.height);
-                const x = event.clientX - rect.left - size / 2;
-                const y = event.clientY - rect.top - size / 2;
-                
-                ripple.style.width = ripple.style.height = size + 'px';
-                ripple.style.left = x + 'px';
-                ripple.style.top = y + 'px';
-                
-                element.style.position = 'relative';
-                element.style.overflow = 'hidden';
-                element.appendChild(ripple);
-                
-                setTimeout(() => ripple.remove(), 600);
-            }
-
-            // Detección de capacidades del dispositivo
-            function detectDeviceCapabilities() {
-                const isMobile = isMobileDevice();
-                const isLowEnd = navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2;
-                
-                if (isMobile || isLowEnd) {
-                    // Reducir efectos visuales en dispositivos de bajo rendimiento
-                    document.documentElement.style.setProperty('--glow-effect', '0 0 3px var(--main-red)');
-                    
-                    // Desactivar algunas animaciones
-                    if (isLowEnd) {
-                        const style = document.createElement('style');
-                        style.textContent = `
-                            .mod-card { animation: none !important; }
-                            .glitch-effect { animation: none !important; }
-                        `;
-                        document.head.appendChild(style);
-                    }
-                }
-            }
-            // Feedback visual para botón de volver
-            const backBtn = document.getElementById('backBtn');
-            if (backBtn) {
-                backBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    createRipple(e, backBtn);
-                    backBtn.classList.add('btn-clicked');
-                    setTimeout(() => {
-                        window.location.href = 'index.html';
-                    }, 300);
-                });
-            }
-
-            // Efecto parallax simplificado
-            let ticking = false;
-            window.addEventListener('scroll', () => {
-                if (!ticking && window.innerWidth > 768) {
-                    requestAnimationFrame(() => {
-                        const scrolled = window.pageYOffset;
-                        document.documentElement.style.setProperty('--parallax-y', scrolled * 0.2 + 'px');
-                        ticking = false;
-                    });
-                    ticking = true;
-                }
-            }, { passive: true });
-
-            // Inicialización
-            detectDeviceCapabilities();
-            createCarousel();
-            hideLoadingSpinner();
-            loadFromURL();
-            
-            // Función para mostrar modal COMING SOON
-            function showComingSoonModal(mod) {
-                // Crear modal
-                const modal = document.createElement('div');
-                modal.id = 'comingSoonModal';
-                modal.style.cssText = `
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(0, 0, 0, 0.9);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    z-index: 10000;
-                    animation: fadeIn 0.3s ease;
-                `;
-                
-                const modalContent = document.createElement('div');
-                modalContent.style.cssText = `
-                    background: #000;
-                    border: 4px solid #ff0000;
-                    border-radius: 10px;
-                    padding: 40px;
-                    text-align: center;
-                    max-width: 500px;
-                    box-shadow: 0 0 50px rgba(255, 0, 0, 0.8);
-                    animation: scaleIn 0.3s ease;
-                `;
-                
-                modalContent.innerHTML = `
-                    <h2 style="color: #ff0000; font-size: 2rem; margin-bottom: 20px; text-shadow: 0 0 20px #ff0000;">
-                        ${mod.title}
-                    </h2>
-                    <div style="font-size: 3rem; margin: 30px 0; color: #ffff00; text-shadow: 0 0 30px #ffff00;">
-                        🚧 COMING SOON 🚧
-                    </div>
-                    <p style="color: #fff; font-size: 0.9rem; margin-bottom: 30px; line-height: 1.6;">
-                        Este mod está en desarrollo.<br>
-                        ¡Mantente atento para futuras actualizaciones!
-                    </p>
-                    <button id="closeComingSoonBtn" style="
-                        background: #ff0000;
-                        color: #000;
-                        border: none;
-                        padding: 15px 40px;
-                        font-family: 'Press Start 2P', cursive;
-                        font-size: 0.8rem;
-                        cursor: pointer;
-                        border-radius: 5px;
-                        transition: all 0.3s;
-                    ">
-                        CERRAR
-                    </button>
-                `;
-                
-                modal.appendChild(modalContent);
-                document.body.appendChild(modal);
-                
-                // Cerrar modal
-                const closeBtn = document.getElementById('closeComingSoonBtn');
-                closeBtn.addEventListener('click', () => {
-                    modal.style.animation = 'fadeOut 0.3s ease';
-                    setTimeout(() => modal.remove(), 300);
-                });
-                
-                // Cerrar con ESC
-                const handleEsc = (e) => {
-                    if (e.key === 'Escape') {
-                        modal.style.animation = 'fadeOut 0.3s ease';
-                        setTimeout(() => modal.remove(), 300);
-                        document.removeEventListener('keydown', handleEsc);
-                    }
-                };
-                document.addEventListener('keydown', handleEsc);
-                
-                // Cerrar al hacer click fuera
-                modal.addEventListener('click', (e) => {
-                    if (e.target === modal) {
-                        modal.style.animation = 'fadeOut 0.3s ease';
-                        setTimeout(() => modal.remove(), 300);
-                    }
-                });
-                
-                // Añadir animaciones CSS
-                if (!document.getElementById('modalAnimations')) {
-                    const style = document.createElement('style');
-                    style.id = 'modalAnimations';
-                    style.textContent = `
-                        @keyframes fadeIn {
-                            from { opacity: 0; }
-                            to { opacity: 1; }
-                        }
-                        @keyframes fadeOut {
-                            from { opacity: 1; }
-                            to { opacity: 0; }
-                        }
-                        @keyframes scaleIn {
-                            from { transform: scale(0.8); opacity: 0; }
-                            to { transform: scale(1); opacity: 1; }
-                        }
-                    `;
-                    document.head.appendChild(style);
-                }
+                enter();
+            } else if (e.key === 'Escape') {
+                location.href = 'index.html';
             }
         });
+        let lastWheel = 0;
+        $('hub').addEventListener('wheel', e => {
+            const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+            if (e.ctrlKey || Math.abs(d) < 8 || e.timeStamp - lastWheel < 220) return;
+            lastWheel = e.timeStamp;
+            select(cur + Math.sign(d));
+        }, { passive: true });
+        let touch = null;
+        $('hub').addEventListener('touchstart', e => {
+            touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+        }, { passive: true });
+        $('hub').addEventListener('touchend', e => {
+            if (!touch) return;
+            const x = e.changedTouches[0].clientX - touch.x, y = e.changedTouches[0].clientY - touch.y;
+            touch = null;
+            if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) select(cur - Math.sign(x));
+        }, { passive: true });
+
+        // ── Inicio ──
+        for (const m of mods) {
+            if (m.levels) {
+                m.total = m.levels.length;
+                m.ready = m.levels.filter(urlOf).length;
+                continue;
+            }
+            fetch(m.page + 'songs-count.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+                m.total = d.totalSongs;
+                m.ready = d.availableSongs;
+                if (m === mods[cur]) showCount();
+            }).catch(() => { /* sin número de canciones */ });
+        }
+        // Enlaces con ?mod=N&name=...: manda el nombre, porque el número cambia al añadir mods
+        const params = new URLSearchParams(location.search);
+        const byName = mods.findIndex(m => plain(m.title) === plain(params.get('name') || ''));
+        const byNumber = parseInt(params.get('mod'), 10) - 1;
+        const asked = byName >= 0 ? byName : mods[byNumber] ? byNumber : -1;
+        select(asked >= 0 ? asked : mods[memory.get()] ? +memory.get() : 0, true);
+        if (asked >= 0 && mods[asked].levels) openList(asked, false);
+        // El resto de fondos, cuando la página ya está lista
+        addEventListener('load', () => mods.forEach((m, i) => loadArt(i)));
     </script>
 </body>
 

@@ -2,659 +2,384 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Vs Sonic - Data Select</title>
     <link rel="icon" type="image/png" href="../../../images/logo_sonic_puto_exe.png">
     <style>
+        @font-face {
+            font-family: 'Sonic 2 HUD';
+            src: url('Assets/sonic2HUD.ttf');
+        }
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
         body {
             background: #000;
             overflow: hidden;
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            image-rendering: pixelated;
-            font-family: monospace;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        
-        #canvas {
-            image-rendering: pixelated;
-            image-rendering: -moz-crisp-edges;
-            image-rendering: crisp-edges;
-            -ms-interpolation-mode: nearest-neighbor;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-        
-        .back-btn {
+        #canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+        button { background: none; border: 0; cursor: pointer; }
+        /* Zonas invisibles sobre lo que dibuja el canvas */
+        .hit { position: fixed; outline: none; }
+        #back {
             position: fixed;
-            top: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid #0ff;
-            color: #0ff;
-            padding: 10px 20px;
-            font-size: 0.8rem;
-            cursor: pointer;
-            text-decoration: none;
-            z-index: 100;
-            font-family: monospace;
+            left: max(14px, env(safe-area-inset-left));
+            top: max(10px, env(safe-area-inset-top));
+            padding: 8px;
+            font: 28px/1 'Sonic 2 HUD', monospace;
+            color: #fff;
+            text-shadow: 1px 3px 0 #000;
         }
-        .back-btn:hover { background: rgba(0, 255, 255, 0.2); }
+        #back:hover, #back:focus-visible { color: #fcfc00; outline: none; }
+        #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .leaving button { pointer-events: none; }
     </style>
 </head>
 <body>
-    <a href="../../../freeplay.html" class="back-btn">◀ BACK</a>
     <canvas id="canvas"></canvas>
-    <div id="loading" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 2rem; font-family: monospace;">
-        LOADING...
-    </div>
-    
+    <button class="hit" data-file="0" tabindex="-1" aria-label="Thriller Gen"></button>
+    <button class="hit" data-file="1" tabindex="-1" aria-label="Trinity"></button>
+    <button class="hit" data-mix="-1" tabindex="-1" aria-label="Versión anterior"></button>
+    <button class="hit" data-mix="1" tabindex="-1" aria-label="Versión siguiente"></button>
+    <button id="back">VOLVER</button>
+    <p id="status" aria-live="polite"></p>
+
+    <script src="../../../Assets/js/christmas-lite.js"></script>
     <script>
-        // Clase para parsear spritesheets XML tipo Sparrow
-        class SparrowAtlas {
-            constructor(imagePath, xmlPath) {
-                this.image = new Image();
-                this.image.src = imagePath;
-                this.frames = {};
-                this.loaded = false;
-                this.xmlLoaded = false;
-                this.imageLoaded = false;
-                
-                // Cargar XML
-                fetch(xmlPath)
-                    .then(response => response.text())
-                    .then(xmlText => {
-                        const parser = new DOMParser();
-                        const xml = parser.parseFromString(xmlText, 'text/xml');
-                        const subtextures = xml.getElementsByTagName('SubTexture');
-                        
-                        for (let subtex of subtextures) {
-                            const name = subtex.getAttribute('name');
-                            this.frames[name] = {
-                                x: parseInt(subtex.getAttribute('x')),
-                                y: parseInt(subtex.getAttribute('y')),
-                                width: parseInt(subtex.getAttribute('width')),
-                                height: parseInt(subtex.getAttribute('height')),
-                                frameX: parseInt(subtex.getAttribute('frameX') || 0),
-                                frameY: parseInt(subtex.getAttribute('frameY') || 0),
-                                frameWidth: parseInt(subtex.getAttribute('frameWidth')),
-                                frameHeight: parseInt(subtex.getAttribute('frameHeight'))
-                            };
-                        }
-                        
-                        this.xmlLoaded = true;
-                        this.checkComplete();
-                    })
-                    .catch(err => {
-                        console.error(`Failed to load XML: ${xmlPath}`, err);
-                    });
-                
-                // Cargar imagen
-                this.image.onload = () => {
-                    this.imageLoaded = true;
-                    this.checkComplete();
-                };
-                
-                this.image.onerror = () => {
-                    console.error(`Failed to load image: ${imagePath}`);
-                };
-            }
-            
-            checkComplete() {
-                if (this.xmlLoaded && this.imageLoaded) {
-                    this.loaded = true;
-                }
-            }
-            
-            drawFrame(ctx, frameName, x, y, scale = 1) {
-                if (!this.loaded || !this.frames[frameName]) return;
-                
-                const frame = this.frames[frameName];
-                ctx.drawImage(
-                    this.image,
-                    frame.x, frame.y, frame.width, frame.height,
-                    x + frame.frameX * scale, y + frame.frameY * scale,
-                    frame.width * scale, frame.height * scale
-                );
-            }
-        }
-        
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        
-        // Desactivar suavizado para mantener píxeles nítidos
-        ctx.imageSmoothingEnabled = false;
-        ctx.webkitImageSmoothingEnabled = false;
-        ctx.mozImageSmoothingEnabled = false;
-        ctx.msImageSmoothingEnabled = false;
-        
-        // Configuración del canvas
-        canvas.width = 1024;
-        canvas.height = 576;
-        
-        // Datos de las canciones
-        const songs = [
+        // Data Select de Vs Sonic: recrea states/MainMenuState.hx del mod original.
+        // Posiciones, escalas y tiempos son los del juego, que corre a 820x720.
+
+        // Versiones de cada canción: el nombre es el sufijo de su icono y su título en Assets/.
+        // Con la url vacía sale bloqueada (estática y X roja), como en el mod.
+        // En el mod, " Remixed" sustituye a " Legacy" desde las opciones; aquí es una versión más.
+        const SONGS = [
             {
                 name: 'Thriller Gen',
-                icon: 'Thriller Gen.png',
-                title: 'Thriller Gen.png',
-                titleLegacy: 'Thriller Gen Legacy.png',
-                titleRemixed: 'Thriller Gen Remixed.png',
-                character: 'Rewrite',
-                comingSoon: false,
-                variants: {
-                    'Normal': 'https://funkymaker.kingamescreator.com/_app/levels/01jy7bd5qw01v6zt1f6pxqr99f/releases/01jy9qbg75hynk62gfjw66jzft',
-                    'Legacy': 'https://funkymaker.kingamescreator.com/_app/levels/01jycj26vnxgz332bkbpe14vx0/releases/01jycj26vrh7gm0n6ynnwz9rqe'
+                versions: {
+                    '': 'https://funkymaker.kingamescreator.com/_app/levels/01jy7bd5qw01v6zt1f6pxqr99f/releases/01jy9qbg75hynk62gfjw66jzft',
+                    ' Legacy': 'https://funkymaker.kingamescreator.com/_app/levels/01jycj26vnxgz332bkbpe14vx0/releases/01jycj26vrh7gm0n6ynnwz9rqe',
+                    ' Remixed': ''
                 }
             },
             {
                 name: 'Trinity',
-                icon: 'Trinity.png',
-                title: 'Trinity.png',
-                titleLegacy: 'Trinity Legacy.png',
-                titleRemixed: 'Trinity Remixed.png',
-                character: 'Majin/2011X/Lord X/Rewrite',
-                comingSoon: false,
-                variants: {
-                    'Normal': 'https://funkymaker.kingamescreator.com/_app/levels/01k4hhspcwrc3g2zvw8f1xn3wf/releases/01k4hhspcy72wjx4fbs9je8prt'
+                versions: {
+                    '': 'https://funkymaker.kingamescreator.com/_app/levels/01k4hhspcwrc3g2zvw8f1xn3wf/releases/01k4hhspcy72wjx4fbs9je8prt',
+                    ' Legacy': '',
+                    ' Remixed': ''
                 }
-            },
-            {
-                name: 'Bikini Horrors',
-                icon: 'Bikini Horrors.png',
-                title: 'Bikini Horrors.png',
-                character: 'Patrick/SpongeBob',
-                comingSoon: true,
-                variants: {}
             }
         ];
-        
-        let currentSong = 0;
-        let selectedVariant = 'Normal';
-        let showingVariants = false; // Si está mostrando el menú de variantes
-        let selectedVariantIndex = 0; // Índice de la variante seleccionada en el menú
-        
-        // Spritesheets
-        let specialAtlas, staticAtlas, menuTitlesAtlas;
-        
-        // Imágenes simples
+
+        const $ = id => document.getElementById(id);
+        const canvas = $('canvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const clamp = v => Math.min(Math.max(v, 0), 1);
+
+        // ── Recursos ──
         const images = {};
-        const imagesToLoad = [
-            'bg.png',
-            'clouds.png',
-            'file.png',
-            'boyfriend.png',
-            'arrows.png',
-            'selector.png',
-            'select.png'
-        ];
-        
-        // Sonidos
-        const sounds = {
-            bgMusic: new Audio('Assets/Sounds/freakyMenu.ogg'),
-            selectSong: new Audio('Assets/Sounds/selectSong.ogg')
-        };
-        
-        // Configurar música de fondo en loop
-        sounds.bgMusic.loop = true;
-        sounds.bgMusic.volume = 0.7;
-        
-        // Cargar iconos y títulos
-        songs.forEach(song => {
-            imagesToLoad.push(`icons/${song.icon}`);
-            imagesToLoad.push(`titles/${song.title}`);
-            if (song.titleLegacy) imagesToLoad.push(`titles/${song.titleLegacy}`);
-            if (song.titleRemixed) imagesToLoad.push(`titles/${song.titleRemixed}`);
+        const names = ['bg', 'clouds', 'special', 'menuTitles', 'file', 'x', 'static', 'boyfriend', 'select', 'arrows'];
+        for (const s of SONGS) for (const v in s.versions) names.push(`icons/${s.name + v}`, `titles/${s.name + v}`);
+        const ready = Promise.all([
+            document.fonts.load('34px "Sonic 2 HUD"').catch(() => {}),
+            ...names.map(n => {
+                images[n] = new Image();
+                images[n].src = `Assets/${n}.png`;
+                return images[n].decode().catch(() => console.error('No se pudo cargar', n));
+            })
+        ]);
+
+        const music = new Audio('Assets/Sounds/freakyMenu.ogg');
+        music.loop = true;
+        const sounds = {};
+        for (const n of ['scrollMenu', 'cancelMenu', 'denied', 'selectSong']) sounds[n] = new Audio(`Assets/Sounds/${n}.ogg`);
+        function sfx(name, volume = 1) {
+            sounds[name].volume = volume;
+            sounds[name].currentTime = 0;
+            sounds[name].play().catch(() => {});
+        }
+        // Los navegadores bloquean la música hasta el primer gesto
+        const wakeMusic = () => { if (music.paused && !leaving && !document.hidden) music.play().catch(() => {}); };
+        addEventListener('pointerdown', wakeMusic);
+        addEventListener('keydown', wakeMusic);
+        document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : wakeMusic());
+
+        // ── Estado ──
+        const FILE_X = i => 160 + i * 407;
+        let cur = 0, mix = 0;
+        let time = 0;
+        let busyUntil = 0;      // «denied»: sin control durante 0,8 s
+        let mixedAt = -9;       // último cambio de versión: la estática se va en 0,5 s
+        let leaving = null;     // { at, wait, fade, blue, music, flicker, url }
+        let startedAt = 0;      // fundido desde negro al entrar
+
+        // Fondo: cada 10 s los peces se transforman en pájaros o al revés, y todo cambia de sentido
+        const sky = { clouds: 0, special: 0, cloudsV: 10, specialV: -rand(8, 19), fish: true, swapAt: -9, nextSwap: 10, settled: true };
+
+        const versionsOf = i => Object.keys(SONGS[i].versions);
+        const mixOf = i => i === cur ? versionsOf(i)[mix] : '';
+        const urlOf = i => SONGS[i].versions[mixOf(i)];
+
+        function announce() {
+            $('status').textContent = SONGS[cur].name + mixOf(cur) + (urlOf(cur) ? '' : ': muy pronto');
+            place();
+        }
+        const blocked = () => leaving || time < busyUntil;
+        function changeSelection(change) {
+            if (blocked()) return;
+            sfx('scrollMenu', .8);
+            cur = (cur + change + SONGS.length) % SONGS.length;
+            mix = 0;
+            mixedAt = -9;
+            announce();
+        }
+        function changeMix(change) {
+            const n = versionsOf(cur).length;
+            if (blocked() || n < 2) return;
+            sfx('scrollMenu', .8);
+            mix = (mix + change + n) % n;
+            mixedAt = time;
+            announce();
+        }
+        function accept() {
+            if (blocked()) return;
+            const url = urlOf(cur);
+            if (!url) {
+                sfx('denied');
+                busyUntil = time + .8;
+                return;
+            }
+            sfx('selectSong');
+            leave({ wait: 1.25, fade: 1.25, blue: 1.1, music: .9, flicker: true, url });
+        }
+        function goBack() {
+            if (leaving) return;
+            sfx('cancelMenu');
+            leave({ wait: .95, fade: .9, blue: .6, music: .9, url: '../../../freeplay.html' });
+        }
+        function leave(how) {
+            leaving = { at: time, ...how };
+            document.body.classList.add('leaving');
+        }
+        // Al volver con «atrás» la página puede reaparecer tal como quedó, en negro
+        addEventListener('pageshow', e => {
+            if (!e.persisted) return;
+            leaving = null;
+            startedAt = time;
+            document.body.classList.remove('leaving');
+            music.volume = 1;
+            wakeMusic();
         });
-        
-        let loadedImages = 0;
-        let atlasesReady = {
-            special: false,
-            static: false,
-            menuTitles: false
+
+        // ── Encuadre ──
+        // En horizontal se ve el menú entero; en vertical, el archivo elegido y el borde del otro
+        const view = { k: 1, x: 0, y: 0, w: 820, h: 720, tall: false };
+        let camera = 410, dpr = 1;
+        const cameraTarget = () => view.tall ? FILE_X(cur) + 48 : 410;
+        function resize() {
+            dpr = Math.min(devicePixelRatio || 1, 2);
+            canvas.width = Math.round(innerWidth * dpr);
+            canvas.height = Math.round(innerHeight * dpr);
+            view.tall = innerWidth < innerHeight;
+            view.k = Math.min(canvas.width / (view.tall ? 500 : 820), canvas.height / 720);
+            view.w = canvas.width / view.k;
+            view.h = canvas.height / view.k;
+            view.y = (view.h - 720) / 2;
+            camera = cameraTarget();
+            place();
+        }
+        // Coloca las zonas que se pueden tocar encima del dibujo, donde quedarán al parar la cámara
+        function place() {
+            const left = view.w / 2 - cameraTarget();
+            const put = (node, x, y, w, h) => {
+                const k = view.k / dpr;
+                Object.assign(node.style, { left: (x + left) * k + 'px', top: (y + view.y) * k + 'px', width: w * k + 'px', height: h * k + 'px' });
+            };
+            document.querySelectorAll('[data-file]').forEach((b, i) => put(b, FILE_X(i) - 120, 130, 336, 560));
+            const [up, down] = document.querySelectorAll('[data-mix]');
+            up.hidden = down.hidden = versionsOf(cur).length < 2;
+            put(up, FILE_X(cur) - 25, 92, 130, 84);
+            put(down, FILE_X(cur) - 25, 310, 130, 84);
+        }
+        addEventListener('resize', resize);
+
+        // ── Dibujo ──
+        // Se redondean los dos bordes a píxeles reales: sin rendijas entre baldosas ni suavizado
+        function blit(img, sx, sy, sw, sh, x, y, w, h) {
+            const k = view.k;
+            const l = Math.round(x * k), t = Math.round((y + view.y) * k);
+            ctx.drawImage(img, sx, sy, sw, sh, l, t, Math.round((x + w) * k) - l, Math.round((y + view.y + h) * k) - t);
+        }
+        // Como en HaxeFlixel: (x, y) es la esquina sin escalar y la escala crece desde el centro
+        function sprite(name, x, y, scale, alpha = 1, frame = null) {
+            const img = images[name];
+            const [sx, sy, w, h] = frame || [0, 0, img.naturalWidth, img.naturalHeight];
+            if (!alpha || !w) return;
+            ctx.globalAlpha = alpha;
+            blit(img, sx, sy, w, h, x + w / 2 - w * scale / 2 + view.w / 2 - camera, y + h / 2 - h * scale / 2, w * scale, h * scale);
+            ctx.globalAlpha = 1;
+        }
+        // Repite una imagen centrada en la pantalla del juego hasta llenar la ventana
+        function backdrop(img, sx, sy, sw, sh, scale, offset) {
+            const w = sw * scale, h = sh * scale;
+            const wrap = (v, n) => (v % n + n) % n - n;
+            for (let y = wrap(360 - h / 2 + view.y, h) - view.y; y < view.h - view.y; y += h)
+                for (let x = wrap(view.w / 2 - w / 2 + offset, w); x < view.w; x += w) blit(img, sx, sy, sw, sh, x, y, w, h);
+        }
+        function drawSky(dt) {
+            // El fondo mide 820x720; si la ventana es más grande se continúa en espejo
+            const k = view.k, left = view.w / 2 - 410;
+            for (let i = Math.floor(-left / 820); left + i * 820 < view.w; i++) {
+                for (let j = Math.floor(-view.y / 720); view.y + j * 720 < view.h; j++) {
+                    const l = Math.round((left + i * 820) * k), r = Math.round((left + (i + 1) * 820) * k);
+                    const t = Math.round((view.y + j * 720) * k), b = Math.round((view.y + (j + 1) * 720) * k);
+                    ctx.setTransform(i % 2 ? -1 : 1, 0, 0, j % 2 ? -1 : 1, i % 2 ? r : l, j % 2 ? b : t);
+                    ctx.drawImage(images.bg, 0, 0, r - l, b - t);
+                }
+            }
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+            if (time >= sky.nextSwap) {
+                sky.nextSwap = time + 10;
+                sky.fish = !sky.fish;
+                sky.swapAt = time;
+                sky.specialV = 0;
+                sky.settled = false;
+            }
+            const frame = Math.min(Math.floor((time - sky.swapAt) * 8), 6);
+            if (!sky.settled && time - sky.swapAt >= 7 / 8) {
+                sky.settled = true;
+                sky.cloudsV = sky.fish ? 10 : -10;
+                sky.specialV = sky.fish ? -rand(8, 19) : rand(8, 19);
+            }
+            sky.clouds += sky.cloudsV * dt;
+            sky.special += sky.specialV * dt;
+            backdrop(images.clouds, 0, 0, 488, 229, 4, sky.clouds);
+            backdrop(images.special, 2 + 258 * (sky.fish ? 6 - frame : frame), 2, 256, 224, 4, sky.special);
+        }
+        function drawFile(i) {
+            const x = FILE_X(i), y = 330.5, on = i === cur;
+            const name = SONGS[i].name + mixOf(i), open = !!urlOf(i);
+            sprite('file', x, y, 3.5);
+            sprite('icons/' + name, x - 2, y - 112, 3.51);
+            sprite('titles/' + name, x + 10, y + 100, 3.5);
+            if (!open) sprite('x', x + 25, y + 240, 3.5);
+            const noise = !on || !open ? 1 : 1 - clamp((time - mixedAt) / .5);
+            sprite('static', x - 2, y - 112, 3.51, noise, [2 + 82 * (Math.floor(time * 12) % 3), 2, 80, 56]);
+            if (!on) return;
+            if (open) sprite('boyfriend', x + 20, 560, 4);
+        }
+        function drawText(text, x, y, size, color) {
+            const k = view.k;
+            ctx.font = `${size * k}px "Sonic 2 HUD"`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#000';
+            ctx.fillText(text, (x + 2) * k, (y + 4 + view.y) * k);
+            ctx.fillStyle = color;
+            ctx.fillText(text, x * k, (y + view.y) * k);
+        }
+
+        let last = 0;
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const dt = Math.min((now - last) / 1000, .1);
+            last = now;
+            time += dt;
+            camera += (cameraTarget() - camera) * Math.min(dt * 12, 1);
+
+            ctx.imageSmoothingEnabled = false;
+            drawSky(dt);
+            // DATA SELECT: centrado en la ventana aunque la cámara se mueva
+            blit(images.menuTitles, 164, 2, 148, 32, view.w / 2 - 203.5, 10.9, 407, 88);
+            SONGS.forEach((s, i) => drawFile(i));
+            const x = FILE_X(cur);
+            const gone = leaving ? time - leaving.at : 0;
+            const hidden = leaving && leaving.flicker && gone < 1.05 && Math.floor(gone / .05) % 2;
+            if (!hidden) sprite('select', x - 10, 320, 3.5);
+            if (versionsOf(cur).length > 1 && Math.floor(time / .5) % 2 === 0) sprite('arrows', x + 30, 205, 3.5);
+            if (time < busyUntil && Math.floor((busyUntil - time) / .05) % 2) {
+                drawText('MUY PRONTO', x + 41 + view.w / 2 - camera, 520, 38, '#f00');
+            }
+
+            // Fundido de Mega Drive: primero se va todo a azul y luego a negro
+            if (leaving) {
+                ctx.globalCompositeOperation = 'multiply';
+                ctx.globalAlpha = clamp(gone / leaving.blue);
+                ctx.fillStyle = '#00f';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.globalCompositeOperation = 'source-over';
+                music.volume = 1 - clamp(gone / leaving.music);
+            }
+            const black = leaving ? clamp(gone / leaving.fade) : 1 - clamp((time - startedAt) / .6);
+            if (black) {
+                ctx.globalAlpha = black;
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.globalAlpha = 1;
+            if (leaving && !leaving.done && gone >= leaving.wait) {
+                leaving.done = true;
+                music.pause();
+                location.href = leaving.url;
+            }
+        }
+
+        // ── Controles ──
+        const KEYS = {
+            ArrowLeft: () => changeSelection(-1), a: () => changeSelection(-1),
+            ArrowRight: () => changeSelection(1), d: () => changeSelection(1),
+            ArrowUp: () => changeMix(-1), w: () => changeMix(-1),
+            ArrowDown: () => changeMix(1), s: () => changeMix(1),
+            Enter: accept, ' ': accept, Escape: goBack, Backspace: goBack
         };
-        
-        function checkAllLoaded() {
-            const allAtlasesReady = atlasesReady.special && atlasesReady.static && atlasesReady.menuTitles;
-            const allImagesLoaded = loadedImages === imagesToLoad.length;
-            
-            console.log(`Images: ${loadedImages}/${imagesToLoad.length}, Atlases: special=${atlasesReady.special}, static=${atlasesReady.static}, menuTitles=${atlasesReady.menuTitles}`);
-            
-            if (allAtlasesReady && allImagesLoaded) {
-                console.log('All assets loaded! Starting animation...');
-                document.getElementById('loading').style.display = 'none';
-                init();
-                animate();
+        function onKey(e) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+            if (document.activeElement === $('back') && (e.key === 'Enter' || e.key === ' ')) return;
+            const action = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+            if (!action) return;
+            e.preventDefault();
+            action();
+        }
+        // Toques, clics y deslizamientos se resuelven al levantar el dedo o el botón
+        function press(node) {
+            if (node === $('back')) goBack();
+            else if (node.dataset.mix) changeMix(+node.dataset.mix);
+            else if (+node.dataset.file !== cur) changeSelection(+node.dataset.file - cur);
+            else accept();
+        }
+        let down = null;
+        function onDown(e) {
+            if (e.isPrimary && e.button === 0) down = { x: e.clientX, y: e.clientY, node: e.target.closest('button') };
+        }
+        function onUp(e) {
+            if (!down || !e.isPrimary) return;
+            const x = e.clientX - down.x, y = e.clientY - down.y, { node } = down;
+            down = null;
+            if (Math.max(Math.abs(x), Math.abs(y)) < 30) {
+                if (node) press(node);
+            } else if (e.pointerType !== 'mouse') {
+                if (Math.abs(x) > Math.abs(y)) changeSelection(-Math.sign(x));
+                else changeMix(-Math.sign(y));
             }
         }
-        
-        function loadImages() {
-            // Cargar atlases
-            specialAtlas = new SparrowAtlas('Assets/special.png', 'Assets/special.xml');
-            staticAtlas = new SparrowAtlas('Assets/static.png', 'Assets/static.xml');
-            menuTitlesAtlas = new SparrowAtlas('Assets/menuTitles.png', 'Assets/menuTitles.xml');
-            
-            // Verificar carga de atlases periódicamente
-            const atlasCheckInterval = setInterval(() => {
-                atlasesReady.special = specialAtlas.loaded;
-                atlasesReady.static = staticAtlas.loaded;
-                atlasesReady.menuTitles = menuTitlesAtlas.loaded;
-                
-                if (atlasesReady.special && atlasesReady.static && atlasesReady.menuTitles) {
-                    clearInterval(atlasCheckInterval);
-                    checkAllLoaded();
-                }
-            }, 100);
-            
-            // Cargar imágenes simples
-            imagesToLoad.forEach(src => {
-                const img = new Image();
-                img.src = `Assets/${src}`;
-                img.onload = () => {
-                    loadedImages++;
-                    checkAllLoaded();
-                };
-                img.onerror = () => {
-                    console.error(`Failed to load: Assets/${src}`);
-                    loadedImages++;
-                    checkAllLoaded();
-                };
-                images[src] = img;
-            });
-        }
-        
-        // Variables de animación
-        let cloudsOffset = 0;
-        let arrowFrame = 0;
-        let arrowTimer = 0;
-        let specialFrame = 0;
-        let specialTimer = 0;
-        let specialOffsetX = 0; // Movimiento horizontal del pez
-        let specialHoldTimer = 0; // Tiempo que se queda en el frame final
-        let specialMaxHold = 200; // Frames que se queda antes de cambiar
-        let specialAnimating = false; // Si está en transición
-        let specialTargetFrame = 6; // Frame objetivo (0 o 6)
-        let staticFrame = 0;
-        let staticTimer = 0;
-        
-        function init() {
-            // Configurar teclas
-            document.addEventListener('keydown', handleKeyPress);
-            
-            // Iniciar música de fondo
-            sounds.bgMusic.play().catch(err => console.log('Audio autoplay blocked:', err));
-        }
-        
-        function handleKeyPress(e) {
-            if (showingVariants) {
-                // Navegación en el menú de variantes
-                const song = songs[currentSong];
-                const variants = Object.keys(song.variants);
-                
-                if (e.key === 'ArrowUp') {
-                    selectedVariantIndex = (selectedVariantIndex - 1 + variants.length) % variants.length;
-                } else if (e.key === 'ArrowDown') {
-                    selectedVariantIndex = (selectedVariantIndex + 1) % variants.length;
-                } else if (e.key === 'Enter' || e.key === ' ') {
-                    // Confirmar selección y reproducir sonido
-                    sounds.selectSong.currentTime = 0;
-                    sounds.selectSong.play();
-                    
-                    const variantName = variants[selectedVariantIndex];
-                    const url = song.variants[variantName];
-                    if (url) window.open(url, '_blank');
-                    showingVariants = false;
-                } else if (e.key === 'Escape') {
-                    // Cancelar
-                    showingVariants = false;
-                }
-            } else {
-                // Navegación normal entre canciones
-                if (e.key === 'ArrowLeft') {
-                    currentSong = (currentSong - 1 + songs.length) % songs.length;
-                } else if (e.key === 'ArrowRight') {
-                    currentSong = (currentSong + 1) % songs.length;
-                } else if (e.key === 'Enter' || e.key === ' ') {
-                    const song = songs[currentSong];
-                    const variants = Object.keys(song.variants);
-                    
-                    // Si es COMING SOON, no hacer nada
-                    if (song.comingSoon) {
-                        return;
-                    }
-                    
-                    if (variants.length > 1) {
-                        // Mostrar menú de variantes
-                        showingVariants = true;
-                        selectedVariantIndex = 0;
-                    } else {
-                        // Ir directamente a la canción y reproducir sonido
-                        sounds.selectSong.currentTime = 0;
-                        sounds.selectSong.play();
-                        
-                        const url = song.variants[variants[0]];
-                        if (url) window.open(url, '_blank');
-                    }
-                }
-            }
-        }
-        
-        function animate() {
-            // Limpiar canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // Renderizar elementos en orden
-            drawBackground();
-            drawClouds();
-            drawBackgroundFish();
-            drawDataSelectTitle();
-            drawSelectionBoxes();
-            
-            // Dibujar menú de variantes si está activo
-            if (showingVariants) {
-                drawVariantsMenu();
-            }
-            
-            // Actualizar animaciones
-            updateAnimations();
-            
-            requestAnimationFrame(animate);
-        }
-        
-        function drawBackground() {
-            if (images['bg.png']) {
-                ctx.drawImage(images['bg.png'], 0, 0, canvas.width, canvas.height);
-            }
-        }
-        
-        function drawClouds() {
-            if (images['clouds.png']) {
-                cloudsOffset -= 0.5;
-                if (cloudsOffset <= -canvas.width) cloudsOffset = 0;
-                ctx.drawImage(images['clouds.png'], cloudsOffset, 0, canvas.width, canvas.height);
-                ctx.drawImage(images['clouds.png'], cloudsOffset + canvas.width, 0, canvas.width, canvas.height);
-            }
-        }
-        
-        function drawBackgroundFish() {
-            // Peces desactivados - sin animación de fondo
-        }
-        
-        function drawDataSelectTitle() {
-            if (menuTitlesAtlas && menuTitlesAtlas.loaded) {
-                // El frame real es 148px de ancho, escala 3 (más pequeño)
-                // Ancho visual: 148 * 3 = 444px
-                // Centrar en canvas de 1024px
-                const titleWidth = 148 * 3;
-                const centerX = (canvas.width - titleWidth) / 2;
-                // Compensar por el frameX negativo del sprite, bajado a y: 30
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                menuTitlesAtlas.drawFrame(ctx, 'dataSelect0000', centerX + 30 * 3, 30, 3);
-                ctx.restore();
-            }
-        }
-        
-        function drawSelectionBoxes() {
-            drawSelectionBox(80, 130, currentSong === 0);
-            drawSelectionBox(380, 130, currentSong === 1);
-            drawSelectionBox(680, 130, currentSong === 2);
-        }
-        
-        function updateAnimations() {
-            arrowTimer++;
-            if (arrowTimer > 10) {
-                arrowFrame = (arrowFrame + 1) % 2;
-                arrowTimer = 0;
-            }
-            
-            // Animación del static (más rápida) - solo 3 frames
-            staticTimer++;
-            if (staticTimer > 3) {
-                staticFrame = Math.floor(Math.random() * 3); // Solo 3 frames de static (0-2)
-                staticTimer = 0;
-            }
-            
-            // Animación del pez
-            if (specialAnimating) {
-                // Está en transición entre frames
-                specialTimer++;
-                
-                // Moverse durante la transición
-                if (specialTargetFrame === 6) {
-                    // Yendo hacia la derecha mientras anima
-                    specialOffsetX += 0.5;
-                } else {
-                    // Yendo hacia la izquierda mientras anima
-                    specialOffsetX -= 0.5;
-                }
-                
-                if (specialTimer > 8) {
-                    if (specialTargetFrame === 6) {
-                        // Animando hacia frame 6: 0→1→2→3→4→5→6
-                        specialFrame++;
-                        if (specialFrame >= 6) {
-                            specialFrame = 6;
-                            specialAnimating = false;
-                            specialHoldTimer = 0;
-                        }
-                    } else {
-                        // Animando hacia frame 0: 6→5→4→3→2→1→0
-                        specialFrame--;
-                        if (specialFrame <= 0) {
-                            specialFrame = 0;
-                            specialAnimating = false;
-                            specialHoldTimer = 0;
-                        }
-                    }
-                    specialTimer = 0;
-                }
-            } else {
-                // Está quieto en frame 0 o 6, moviéndose
-                specialHoldTimer++;
-                
-                if (specialFrame === 0) {
-                    // Frame 0: moverse a la izquierda
-                    specialOffsetX += 0.5;
-                } else {
-                    // Frame 6: moverse a la derecha
-                    specialOffsetX -= 0.5;
-                }
-                
-                // Después de X tiempo, iniciar transición
-                if (specialHoldTimer > specialMaxHold) {
-                    specialAnimating = true;
-                    specialTargetFrame = (specialFrame === 0) ? 6 : 0;
-                }
-            }
-        }
-        
-        function drawSelectionBox(x, y, isSelected) {
-            const songIndex = x === 80 ? 0 : (x === 380 ? 1 : 2);
-            const song = songs[songIndex];
-            
-            // Para Thriller Gen (primera caja), dibujar icono ANTES de los marcos
-            if (songIndex === 0) {
-                drawSongIcon(x, y, song);
-            }
-            
-            // Dibujar marco blanco SOLO si está seleccionado
-            if (isSelected) {
-                drawWhiteFrame(x, y);
-            }
-            
-            // Dibujar marco amarillo SIEMPRE
-            drawYellowFrame(x, y);
-            
-            // Para Trinity y Bikini Horrors, dibujar icono DESPUÉS de los marcos
-            if (songIndex === 1 || songIndex === 2) {
-                drawSongIcon(x, y, song);
-            }
-            
-            // Dibujar static ENCIMA del icono SOLO si NO está seleccionado
-            if (!isSelected) {
-                drawStatic(x, y);
-            }
-            
-            // Si es COMING SOON, mostrar panel
-            if (song.comingSoon) {
-                drawComingSoon(x, y);
-            } else {
-                if (isSelected) drawArrow(x, y);
-                drawSongTitle(x, y, song);
-                if (isSelected) drawBoyfriend(x, y);
-            }
-        }
-        
-        function drawWhiteFrame(x, y) {
-            // Marco blanco exterior SOLO cuando está seleccionado (select.png)
-            if (images['select.png']) {
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(images['select.png'], x - 5, y - 5, 320, 430);
-                ctx.restore();
-            }
-        }
-        
-        function drawYellowFrame(x, y) {
-            // Marco amarillo interno SIEMPRE visible (file.png)
-            if (images['file.png']) {
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(images['file.png'], x + 15, y + 15, 280, 390);
-                ctx.restore();
-            }
-        }
-        
-        function drawArrow(x, y) {
-            // Dibujar UNA flecha roja ARRIBA del icono (VERTICAL) - altura 200
-            if (images['arrows.png']) {
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(images['arrows.png'], x + 115, y - 10, 70, 200);
-                ctx.restore();
-            }
-        }
-        
-        function drawSongIcon(x, y, song) {
-            // Dibujar icono del personaje (SIN desactivar bilinear - no son pixeles)
-            const iconImg = images[`icons/${song.icon}`];
-            if (iconImg) {
-                // Ajustar tamaño y posición para que quepa en el cuadro superior
-                ctx.drawImage(iconImg, x + 29, y + 26, 235, 145);
-            }
-        }
-        
-        function drawSongTitle(x, y, song) {
-            // Dibujar título de la canción - un poco a la derecha
-            const titleImg = images[`titles/${song.title}`];
-            if (titleImg) {
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(titleImg, x + 70, y + 220, 160, 50);
-                ctx.restore();
-            }
-        }
-        
-        function drawStatic(x, y) {
-            // Dibujar static animado ENCIMA del icono cuando NO está seleccionado - aplastado verticalmente
-            if (staticAtlas && staticAtlas.loaded) {
-                const frameName = `static000${staticFrame}`;
-                if (staticAtlas.frames[frameName]) {
-                    const frame = staticAtlas.frames[frameName];
-                    ctx.save();
-                    ctx.imageSmoothingEnabled = false;
-                    // Escala diferente: ancho x3.1, alto x2.7 (un poquito más grande)
-                    const scaleX = 3.1;
-                    const scaleY = 2.7;
-                    ctx.drawImage(
-                        staticAtlas.image,
-                        frame.x, frame.y, frame.width, frame.height,
-                        x + 25 + frame.frameX * scaleX, 
-                        y + 20 + frame.frameY * scaleY,
-                        frame.width * scaleX, 
-                        frame.height * scaleY
-                    );
-                    ctx.restore();
-                }
-            }
-        }
-        
-        function drawBoyfriend(x, y) {
-            // Dibujar Boyfriend en la parte inferior - más pequeño y mejor posicionado
-            if (images['boyfriend.png']) {
-                // Guardar contexto para aplicar imageSmoothingEnabled solo a BF
-                ctx.save();
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(images['boyfriend.png'], x + 105, y + 285, 90, 100);
-                ctx.restore();
-            }
-        }
-        
-        function drawVariantsMenu() {
-            const song = songs[currentSong];
-            const variants = Object.keys(song.variants);
-            
-            // Fondo semi-transparente
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            // Título del menú
-            ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            ctx.fillStyle = '#fff';
-            ctx.font = '32px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('SELECT VERSION', canvas.width / 2, 150);
-            
-            // Listar variantes
-            variants.forEach((variant, index) => {
-                const y = 220 + index * 60;
-                
-                // Fondo de la opción
-                if (index === selectedVariantIndex) {
-                    ctx.fillStyle = '#ff0';
-                    ctx.fillRect(canvas.width / 2 - 200, y - 35, 400, 50);
-                    ctx.fillStyle = '#000';
-                } else {
-                    ctx.fillStyle = '#fff';
-                }
-                
-                ctx.font = '28px monospace';
-                ctx.fillText(variant, canvas.width / 2, y);
-            });
-            
-            // Instrucciones
-            ctx.fillStyle = '#aaa';
-            ctx.font = '16px monospace';
-            ctx.fillText('↑↓ Navigate | ENTER Select | ESC Cancel', canvas.width / 2, canvas.height - 50);
-            ctx.restore();
-        }
-        
-        function drawComingSoon(x, y) {
-            // Panel COMING SOON
-            ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            
-            // Fondo oscuro semi-transparente
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-            ctx.fillRect(x + 25, y + 180, 240, 80);
-            
-            // Texto COMING SOON
-            ctx.fillStyle = '#ffff00';
-            ctx.font = 'bold 20px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('COMING SOON', x + 145, y + 225);
-            
-            ctx.restore();
-        }
-        
-        // Iniciar carga
-        loadImages();
+
+        ready.then(() => {
+            resize();
+            announce();
+            addEventListener('keydown', onKey);
+            addEventListener('pointerdown', onDown);
+            addEventListener('pointerup', onUp);
+            addEventListener('pointercancel', () => { down = null; });
+            // Teclado y lectores de pantalla (detail 0): los clics normales ya se han atendido
+            document.querySelectorAll('button').forEach(b => b.addEventListener('click', e => { if (!e.detail) press(b); }));
+            music.play().catch(() => {});
+            requestAnimationFrame(t => { last = t; loop(t); });
+        });
     </script>
 </body>
 </html>
